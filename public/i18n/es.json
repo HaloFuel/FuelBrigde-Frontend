@@ -7,6 +7,27 @@
     "notifications": "Notificaciones",
     "reports": "Reportes"
   },
+  "dashboard": {
+  "title": "Tablero",
+  "subtitle": "Resumen de tu logística",
+  "total-fuel": "Total de Combustible Vendido",
+  "pending-orders": "Órdenes Pendientes",
+  "selling-trend": "Tendencia de Ventas",
+  "selling-subtitle": "Rendimiento de las ventas a lo largo del tiempo",
+  "daily": "Diario",
+  "weekly": "Semanal",
+  "monthly": "Mensual",
+  "active-orders": "Órdenes Activas",
+  "orders-subtitle": "Monitorea las entregas de combustible y recargas programadas.",
+  "view-all": "Ver todas las órdenes",
+  "order-id": "ID de Orden",
+  "destination": "Destino",
+  "volume": "Volumen",
+  "eta": "Llegada Estimada",
+  "actions": "Acciones",
+  "view-order": "Ver orden",
+  "empty": "No hay órdenes activas"
+},
   "inventory": {
     "products": "Productos",
     "add-product": "Agregar Producto",

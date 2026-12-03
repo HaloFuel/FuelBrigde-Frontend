@@ -7,6 +7,27 @@
     "notifications": "Notifications",
     "reports": "Reports"
   },
+  "dashboard": {
+  "title": "Dashboard",
+  "subtitle": "Overview of your logistics",
+  "total-fuel": "Total Fuel Sales",
+  "pending-orders": "Pending Orders",
+  "selling-trend": "Sales Trend",
+  "selling-subtitle": "Sales performance over time",
+  "daily": "Daily",
+  "weekly": "Weekly",
+  "monthly": "Monthly",
+  "active-orders": "Active Orders",
+  "orders-subtitle": "Track real-time fuel deliveries and scheduled refills.",
+  "view-all": "View all orders",
+  "order-id": "Order ID",
+  "destination": "Destination",
+  "volume": "Volume",
+  "eta": "ETA",
+  "actions": "Actions",
+  "view-order": "View order",
+  "empty": "No active orders"
+},
   "inventory": {
     "products": "Products",
     "add-product": "Add Product",

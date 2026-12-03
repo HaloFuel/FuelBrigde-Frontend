@@ -1,3 +1,5 @@
+
+import { TranslatePipe } from '@ngx-translate/core';
 import { Component, OnInit, OnDestroy, ElementRef, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
@@ -22,24 +24,47 @@ Chart.register(...registerables);
 @Component({
   selector: 'app-trend-chart',
   standalone: true,
-  imports: [CommonModule, MatButtonToggleModule],
+  imports: [
+    CommonModule,
+    MatButtonToggleModule,
+    TranslatePipe,
+  ],
   template: `
     <div class="chart-header">
       <div>
-        <div class="chart-title">Selling trend</div>
-        <div class="chart-subtitle">Graphics of the selling through time</div>
+        <div class="chart-title">
+          {{ 'dashboard.selling-trend' | translate }}
+        </div>
+        <div class="chart-subtitle">
+          {{ 'dashboard.selling-subtitle' | translate }}
+        </div>
       </div>
-      <mat-button-toggle-group [(value)]="selectedPeriod" (change)="onPeriodChange($event.value)" class="period-toggle">
-        <mat-button-toggle value="daily">Daily</mat-button-toggle>
-        <mat-button-toggle value="weekly">Weekly</mat-button-toggle>
-        <mat-button-toggle value="monthly">Monthly</mat-button-toggle>
+
+      <mat-button-toggle-group
+        [(value)]="selectedPeriod"
+        (change)="onPeriodChange($event.value)"
+        class="period-toggle">
+
+        <mat-button-toggle value="daily">
+          {{ 'dashboard.daily' | translate }}
+        </mat-button-toggle>
+
+        <mat-button-toggle value="weekly">
+          {{ 'dashboard.weekly' | translate }}
+        </mat-button-toggle>
+
+        <mat-button-toggle value="monthly">
+          {{ 'dashboard.monthly' | translate }}
+        </mat-button-toggle>
+
       </mat-button-toggle-group>
     </div>
+
     <div class="chart-area" (click)="onChartClick()">
       <canvas #chartCanvas></canvas>
     </div>
   `,
-  
+
   styles: [`
     .chart-header {
       display: flex;
@@ -64,15 +89,21 @@ Chart.register(...registerables);
     }
 
     .period-toggle {
-      --mdc-outlined-button-label-text-size: 13px;
-      max-width: 100%;
-      flex-shrink: 0;
-    }
+  --mdc-outlined-button-label-text-size: 13px;
+  max-width: 100%;
+  min-width: 280px;
+  flex-shrink: 0;
+}
 
-    .period-toggle mat-button-toggle {
-      flex: 1;
-      min-width: 0;
-    }
+.period-toggle mat-button-toggle {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.period-toggle ::ng-deep .mat-button-toggle-label-content {
+  padding: 0 10px;
+  white-space: nowrap;
+}
 
     .chart-area {
       cursor: pointer;
@@ -96,9 +127,10 @@ Chart.register(...registerables);
       }
 
       .period-toggle {
-        display: flex;
-        width: 100%;
-      }
+  display: flex;
+  width: 100%;
+  min-width: 0;
+}
 
       .chart-title {
         font-size: 16px;
@@ -109,10 +141,10 @@ Chart.register(...registerables);
       }
     }
   `]
-
 })
 export class TrendChartComponent implements OnInit, OnDestroy {
-  @ViewChild('chartCanvas', { static: true }) chartCanvas!: ElementRef<HTMLCanvasElement>;
+  @ViewChild('chartCanvas', { static: true })
+  chartCanvas!: ElementRef<HTMLCanvasElement>;
 
   selectedPeriod = 'weekly';
   private chart: Chart | null = null;
@@ -191,9 +223,15 @@ export class TrendChartComponent implements OnInit, OnDestroy {
         scales: {
           x: {
             grid: { display: false },
-            ticks: { color: '#8b9ab5', font: { size: 11 } }
+            ticks: {
+              color: '#8b9ab5',
+              font: { size: 11 }
+            }
           },
-          y: { display: false, beginAtZero: true }
+          y: {
+            display: false,
+            beginAtZero: true
+          }
         }
       }
     });
@@ -213,6 +251,7 @@ export class TrendChartComponent implements OnInit, OnDestroy {
     MatTableModule,
     MatProgressSpinnerModule,
     TrendChartComponent,
+    TranslatePipe,
   ],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css'
@@ -232,7 +271,13 @@ export class Dashboard implements OnInit {
   activeOrders = this.orderingStore.activeOrders;
   pendingRequests = this.orderingStore.pendingRequests;
 
-  protected readonly displayedColumns = ['orderId', 'destination', 'volume', 'eta', 'actions'];
+  protected readonly displayedColumns = [
+    'orderId',
+    'destination',
+    'volume',
+    'eta',
+    'actions'
+  ];
 
   ngOnInit(): void {
     this.loadDashboardData();
@@ -267,14 +312,27 @@ export class Dashboard implements OnInit {
 
   formatEta(order: Order): string {
     if (order.status === 'DELIVERED' || order.status === 'CLOSED') return 'Completed';
+
     if (order.dispatchedAt) {
       const date = new Date(order.dispatchedAt);
-      return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      return date.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
     }
+
     if (order.createdAt) {
       const eta = new Date(new Date(order.createdAt).getTime() + 2 * 24 * 60 * 60 * 1000);
-      return eta.toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      return eta.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
     }
+
     return '—';
   }
 
