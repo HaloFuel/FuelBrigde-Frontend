@@ -196,3 +196,98 @@ mat-sidenav-content {
   padding: 24px;
   min-height: 100%;
 }
+
+
+/* Shared responsive layout improvements */
+.toolbar {
+  width: 100%;
+  min-width: 0;
+  gap: 8px;
+}
+
+.toolbar img {
+  flex-shrink: 0;
+  margin-right: 4px;
+}
+
+.toolbar-title {
+  white-space: nowrap;
+}
+
+.spacer {
+  min-width: 0;
+}
+
+.toolbar app-language-switcher,
+.toolbar app-user-menu,
+.toolbar > button {
+  flex-shrink: 0;
+}
+
+.toolbar button:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.content-wrapper {
+  min-width: 0;
+}
+
+.sub-nav-item.sub-active {
+  background: #dbeafe;
+  color: #1e3a8a;
+}
+
+@media (max-width: 768px) {
+  .toolbar {
+    padding: 0 12px;
+    gap: 4px;
+  }
+
+  .toolbar img {
+    height: 32px;
+    margin-right: 0;
+  }
+
+  .toolbar-title {
+    font-size: 18px;
+    letter-spacing: 0;
+  }
+
+  .content-wrapper {
+    padding: 16px;
+  }
+
+  mat-sidenav {
+    width: min(280px, 85vw);
+  }
+}
+
+@media (max-width: 600px) {
+  .toolbar {
+    padding: 0 8px;
+    gap: 4px;
+  }
+
+  .toolbar-title {
+    display: none;
+  }
+
+  .toolbar img {
+    height: 28px;
+  }
+
+  .toolbar > button {
+    width: 44px;
+    height: 44px;
+    padding: 10px;
+  }
+
+  .toolbar app-user-menu {
+    max-width: 56px;
+  }
+
+  .content-wrapper {
+    padding: 12px;
+  }
+}

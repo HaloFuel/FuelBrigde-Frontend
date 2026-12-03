@@ -39,34 +39,77 @@ Chart.register(...registerables);
       <canvas #chartCanvas></canvas>
     </div>
   `,
+  
   styles: [`
     .chart-header {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 16px;
       margin-bottom: 24px;
     }
+
     .chart-title {
       font-size: 18px;
       font-weight: 600;
       color: #1a2744;
     }
+
     .chart-subtitle {
       font-size: 13px;
-      color: #8b9ab5;
+      color: #64748b;
       margin-top: 2px;
+      line-height: 1.5;
     }
+
     .period-toggle {
       --mdc-outlined-button-label-text-size: 13px;
+      max-width: 100%;
+      flex-shrink: 0;
     }
+
+    .period-toggle mat-button-toggle {
+      flex: 1;
+      min-width: 0;
+    }
+
     .chart-area {
       cursor: pointer;
       height: 220px;
+      width: 100%;
+      min-width: 0;
+      position: relative;
     }
+
     canvas {
       height: 220px !important;
+      max-width: 100%;
+    }
+
+    @media (max-width: 600px) {
+      .chart-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+
+      .period-toggle {
+        display: flex;
+        width: 100%;
+      }
+
+      .chart-title {
+        font-size: 16px;
+      }
+
+      .chart-subtitle {
+        font-size: 12px;
+      }
     }
   `]
+
 })
 export class TrendChartComponent implements OnInit, OnDestroy {
   @ViewChild('chartCanvas', { static: true }) chartCanvas!: ElementRef<HTMLCanvasElement>;
