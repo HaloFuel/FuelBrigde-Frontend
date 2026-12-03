@@ -9,19 +9,15 @@ import {
   UpdateProductPayload
 } from '../domain/model/fuel-product.entity';
 
-import {
-  InventoryItem,
-  UpdateStockPayload,
-  ReserveStockPayload
-} from '../domain/model/inventory-item.entity';
+import { InventoryItem } from '../domain/model/inventory-item.entity';
 
 import { ProductApiEndpoint } from './product-api-endpoint';
 import { InventoryApiEndpoint } from './inventory-api-endpoint';
 
 /**
- * @summary API gateway para el bounded context Catalog.
- * @remarks Agrega ProductApiEndpoint e InventoryApiEndpoint,
- * exponiendo operaciones de catálogo e inventario al application layer.
+ * @summary API gateway para el bounded context Inventory (fuel-products).
+ * @remarks Agrega ProductApiEndpoint e InventoryApiEndpoint, exponiendo
+ * operaciones de catálogo e inventario al application layer.
  * @author FuelBridge Platform
  */
 @Injectable({ providedIn: 'root' })
@@ -43,30 +39,20 @@ export class InventoryApi extends BaseApi {
     return this._productEndpoint.getAll();
   }
 
-  getActiveProducts(): Observable<FuelProduct[]> {
-    return this._productEndpoint.getActiveProducts();
+  getProductsByProvider(providerId: string): Observable<FuelProduct[]> {
+    return this._productEndpoint.getByProvider(providerId);
   }
 
   getProductById(productId: string): Observable<FuelProduct> {
     return this._productEndpoint.getById(productId);
   }
 
-  createProduct(
-    request: CreateProductPayload
-  ): Observable<FuelProduct> {
-
+  createProduct(request: CreateProductPayload): Observable<FuelProduct> {
     return this._productEndpoint.createProduct(request);
   }
 
-  updateProduct(
-    productId: string,
-    request: UpdateProductPayload
-  ): Observable<FuelProduct> {
-
-    return this._productEndpoint.updateProduct(
-      productId,
-      request
-    );
+  updateProduct(productId: string, request: UpdateProductPayload): Observable<FuelProduct> {
+    return this._productEndpoint.updateProduct(productId, request);
   }
 
   deleteProduct(productId: string): Observable<void> {
@@ -75,37 +61,11 @@ export class InventoryApi extends BaseApi {
 
   // ── Inventory ────────────────────────────────────────────────────────────
 
-  getInventoryByProvider(
-    providerId: string
-  ): Observable<InventoryItem[]> {
-
-    return this._inventoryEndpoint
-      .getInventoryByProvider(providerId);
+  getInventoryByProvider(providerId: string): Observable<InventoryItem[]> {
+    return this._inventoryEndpoint.getByProvider(providerId);
   }
 
-  getInventoryByProduct(
-    productId: string
-  ): Observable<InventoryItem[]> {
-
-    return this._inventoryEndpoint
-      .getInventoryByProduct(productId);
-  }
-
-  updateStock(
-    inventoryItemId: string,
-    request: UpdateStockPayload
-  ): Observable<InventoryItem> {
-
-    return this._inventoryEndpoint
-      .updateStock(inventoryItemId, request);
-  }
-
-  reserveStock(
-    inventoryItemId: string,
-    request: ReserveStockPayload
-  ): Observable<InventoryItem> {
-
-    return this._inventoryEndpoint
-      .reserveStock(inventoryItemId, request);
+  updateStock(productId: string, newStock: number): Observable<InventoryItem> {
+    return this._inventoryEndpoint.updateStock(productId, newStock);
   }
 }

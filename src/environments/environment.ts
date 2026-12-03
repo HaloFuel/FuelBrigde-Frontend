@@ -11,7 +11,7 @@ export const environment = {
   iamRecoverPasswordEndpointPath: '/authentication/forgot-password',
   iamUsersEndpointPath: '/users',
   // Inventory (Productos e Inventario)
-  inventoryEndpointPath: '/inventory',
+  inventoryEndpointPath: '/fuel-products',
   inventoryProductsEndpointPath: '/inventory',
   inventoryStockEndpointPath: '/inventory',
   // Ordering (Solicitudes y Órdenes)

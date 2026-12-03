@@ -1,66 +1,39 @@
 import { HttpClient } from '@angular/common/http';
-import { Observable, catchError, map } from 'rxjs';
-import { BaseApiEndpoint } from '../../shared/infrastructure/base-api-endpoint';
+import { catchError, map, Observable } from 'rxjs';
+import { ErrorHandlingEnabledBaseType } from '../../shared/infrastructure/error-handling-enabled-base-type';
 import { environment } from '../../../environments/environment';
-import {
-  InventoryItem,
-  UpdateStockPayload,
-  ReserveStockPayload
-} from '../domain/model/inventory-item.entity';import { InventoryResource, InventoriesResponse } from './inventory-response';
+import { InventoryItem } from '../domain/model/inventory-item.entity';
+import { ProductResource, UpdateStockBody } from './product-response';
 import { InventoryAssembler } from './inventory-assembler';
 
-const inventoryEndpointUrl = `${environment.serverBasePath}${environment.inventoryEndpointPath}`;
+const productsUrl = `${environment.serverBasePath}${environment.inventoryEndpointPath}`;
 
-export class InventoryApiEndpoint extends BaseApiEndpoint<
-  InventoryItem,
-  InventoryResource,
-  InventoriesResponse,
-  InventoryAssembler
-> {
-  constructor(http: HttpClient) {
-    super(http, inventoryEndpointUrl, new InventoryAssembler());
+/**
+ * @summary Endpoint API para la vista de inventario (stock por proveedor).
+ * @remarks El "inventario" no es un recurso aparte del backend: se arma a
+ * partir de GET /fuel-products/provider/{id}. Cambiar el stock llama a
+ * POST /fuel-products/{id}/update-stock. No hay reserva de stock desde esta
+ * pantalla: las reservas las hace Fulfillment al programar una entrega.
+ */
+export class InventoryApiEndpoint extends ErrorHandlingEnabledBaseType {
+  private readonly assembler = new InventoryAssembler();
+
+  constructor(private readonly http: HttpClient) {
+    super();
   }
 
-  private extractInventory(response: any): InventoryItem[] {
-    const items: InventoryResource[] = Array.isArray(response)
-      ? response
-      : (response.inventory ?? response.inventories ?? []);
-    return items.map((i) => this.assembler.toEntityFromResource(i));
-  }
-
-  getInventoryByProvider(providerId: string): Observable<InventoryItem[]> {
-    return this.http.get<any>(this.endpointUrl).pipe(
-      map((response) =>
-        this.extractInventory(response).filter((i) => i.providerId === providerId),
-      ),
+  getByProvider(providerId: string): Observable<InventoryItem[]> {
+    return this.http.get<ProductResource[]>(`${productsUrl}/provider/${providerId}`).pipe(
+      map(resources => this.assembler.toItemsFromProductResources(resources)),
       catchError(this.handleError(`Failed to fetch inventory for provider ${providerId}`)),
     );
   }
 
-  getInventoryByProduct(productId: string): Observable<InventoryItem[]> {
-    return this.http.get<any>(this.endpointUrl).pipe(
-      map((response) =>
-        this.extractInventory(response).filter((i) => i.productId === productId),
-      ),
-      catchError(this.handleError(`Failed to fetch inventory for product ${productId}`)),
+  updateStock(productId: string, newStock: number): Observable<InventoryItem> {
+    const body: UpdateStockBody = { newStock };
+    return this.http.post<ProductResource>(`${productsUrl}/${productId}/update-stock`, body).pipe(
+      map(resource => this.assembler.toItemFromProductResource(resource)),
+      catchError(this.handleError(`Failed to update stock for inventory item ${productId}`)),
     );
-  }
-
-  updateStock(inventoryItemId: string, request: UpdateStockPayload): Observable<InventoryItem> {
-    return this.http
-      .put<InventoryResource>(`${this.endpointUrl}/${inventoryItemId}`, request)
-      .pipe(
-        map((resource) => this.assembler.toEntityFromResource(resource)),
-        catchError(this.handleError(`Failed to update stock for inventory item ${inventoryItemId}`)),
-      );
-  }
-
-  reserveStock(inventoryItemId: string, request: ReserveStockPayload): Observable<InventoryItem> {
-    return this.http
-      .post<InventoryResource>(`${this.endpointUrl}/${inventoryItemId}/reserve`, request)
-      .pipe(
-        map((resource) => this.assembler.toEntityFromResource(resource)),
-        catchError(this.handleError(`Failed to reserve stock for inventory item ${inventoryItemId}`)),
-      );
   }
 }

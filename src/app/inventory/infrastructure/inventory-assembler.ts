@@ -1,40 +1,30 @@
-import { BaseAssembler } from '../../shared/infrastructure/base-assembler';
 import { InventoryItem } from '../domain/model/inventory-item.entity';
-import { InventoryResource, InventoriesResponse } from './inventory-response';
+import { ProductResource } from './product-response';
 
 /**
  * @summary Assembler para transformar inventario entre capas.
- * @remarks Convierte InventoryResource ↔ InventoryItem entity.
+ * @remarks El backend no tiene un recurso de inventario aparte: el stock
+ * vive dentro de FuelProductResource. Cada InventoryItem se construye a
+ * partir de un producto real; reservedQuantity siempre es 0 porque las
+ * reservas las maneja Fulfillment (ya restadas de availableStock) y
+ * lastUpdated no existe en el backend.
  * @author FuelBridge Platform
  */
-export class InventoryAssembler
-  implements BaseAssembler<InventoryItem, InventoryResource, InventoriesResponse>
-{
-  toEntitiesFromResponse(response: InventoriesResponse): InventoryItem[] {
-    return response.inventories.map((resource) => this.toEntityFromResource(resource));
-  }
+export class InventoryAssembler {
 
-  toEntityFromResource(resource: InventoryResource): InventoryItem {
+  toItemFromProductResource(resource: ProductResource): InventoryItem {
     return new InventoryItem({
-      id: resource.id,
-      productId: resource.productId,
-      providerId: resource.providerId,
-      availableQuantity: resource.availableQuantity,
-      reservedQuantity: resource.reservedQuantity,
+      id: String(resource.id),
+      productId: String(resource.id),
+      providerId: String(resource.providerId),
+      availableQuantity: resource.availableStock,
+      reservedQuantity: 0,
       unit: resource.unit,
-      lastUpdated: resource.lastUpdated,
+      lastUpdated: '',
     });
   }
 
-  toResourceFromEntity(entity: InventoryItem): InventoryResource {
-    return {
-      id: entity.id,
-      productId: entity.productId,
-      providerId: entity.providerId,
-      availableQuantity: entity.availableQuantity,
-      reservedQuantity: entity.reservedQuantity,
-      unit: entity.unit,
-      lastUpdated: entity.lastUpdated,
-    } as InventoryResource;
+  toItemsFromProductResources(resources: ProductResource[]): InventoryItem[] {
+    return resources.map(resource => this.toItemFromProductResource(resource));
   }
 }

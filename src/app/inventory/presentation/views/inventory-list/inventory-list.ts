@@ -12,6 +12,8 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { RouterModule } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { InventoryStore } from '../../../application/inventory.store';
+import { IamStore } from '../../../../iam/application/iam.store';
+import { InventoryItem } from '../../../domain/model/inventory-item.entity';
 
 /**
  * @summary Vista de inventario de productos de combustible.
@@ -41,6 +43,7 @@ import { InventoryStore } from '../../../application/inventory.store';
 })
 export class InventoryList implements OnInit {
   protected readonly store = inject(InventoryStore);
+  private readonly iam = inject(IamStore);
   protected readonly searchQuery = signal('');
   protected readonly lowStockOnly = signal(false);
   protected readonly filteredInventory = computed(() => {
@@ -51,9 +54,6 @@ export class InventoryList implements OnInit {
     );
   });
 
-  // TODO: Reemplazar con providerId real de IAM cuando se implemente
-  private readonly TEMP_PROVIDER_ID = '1';
-
   protected readonly displayedColumns: string[] = [
     'productId',
     'availableQuantity',
@@ -63,12 +63,16 @@ export class InventoryList implements OnInit {
     'actions',
   ];
 
+  private get providerId(): string {
+    return this.iam.providerId() ?? '';
+  }
+
   ngOnInit(): void {
-    this.store.loadInventoryByProvider(this.TEMP_PROVIDER_ID);
+    this.store.loadInventoryByProvider(this.providerId);
   }
 
   protected onRefresh(): void {
-    this.store.loadInventoryByProvider(this.TEMP_PROVIDER_ID);
+    this.store.loadInventoryByProvider(this.providerId);
   }
 
   protected getTotalStock(item: any): number {
@@ -79,5 +83,17 @@ export class InventoryList implements OnInit {
     if (available < 1000) return 'low';
     if (available < 5000) return 'medium';
     return 'high';
+  }
+
+  /**
+   * Cambia el stock disponible del producto
+   * (POST /fuel-products/{id}/update-stock).
+   */
+  protected onUpdateStock(item: InventoryItem): void {
+    const input = window.prompt('Nuevo stock disponible:', String(item.availableQuantity));
+    if (input === null) return;
+    const newStock = Number(input);
+    if (Number.isNaN(newStock) || newStock < 0) return;
+    this.store.updateStock(item.productId, newStock);
   }
 }

@@ -72,6 +72,8 @@
       "description": "Descripción",
       "price": "Precio por Litro",
       "unit": "Unidad",
+      "available-stock": "Stock Disponible",
+      "capacity": "Capacidad de Almacenamiento",
       "active": "Producto Activo"
     },
     "placeholders": {
