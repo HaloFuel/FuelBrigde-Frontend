@@ -157,3 +157,4 @@ Tip: In development, it uses the JSON Server; in production, external APIs.
 - Preserve separation between presentation, application, domain, and infrastructure layers.
 - Prefer explicit domain language in naming and docs.
 - Add or update docs when introducing new entities or use cases.
+
