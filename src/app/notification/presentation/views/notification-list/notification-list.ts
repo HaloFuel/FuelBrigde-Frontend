@@ -12,6 +12,7 @@ import { RouterModule } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { NotificationStore } from '../../../application/notification.store';
 import { Notification } from '../../../domain/model/notification.entity';
+import { IamStore } from '../../../../iam/application/iam.store';
 
 /**
  * NotificationList - Notification List View (US-26 / US-27)
@@ -42,9 +43,7 @@ import { Notification } from '../../../domain/model/notification.entity';
 })
 export class NotificationList implements OnInit {
   protected readonly store = inject(NotificationStore);
-
-  // TODO: Reemplazar con userId real de IAM cuando se implemente
-  private readonly TEMP_USER_ID = 'u1';
+  private readonly iam = inject(IamStore);
 
   protected readonly filterMode = signal<'all' | 'unread'>('all');
   protected readonly visibleNotifications = computed(() =>
@@ -53,8 +52,12 @@ export class NotificationList implements OnInit {
       : this.store.notificationList(),
   );
 
+  private get userId(): string {
+    return this.iam.session()?.id ?? '';
+  }
+
   ngOnInit(): void {
-    this.store.loadNotificationsByUser(this.TEMP_USER_ID);
+    this.store.loadNotificationsByUser(this.userId);
   }
 
   protected onShowAll(): void {
@@ -66,35 +69,21 @@ export class NotificationList implements OnInit {
   }
 
   protected onRefresh(): void {
-    this.store.loadNotificationsByUser(this.TEMP_USER_ID);
+    this.store.loadNotificationsByUser(this.userId);
   }
 
+  /**
+   * El backend no admite marcar como no leída: solo se puede marcar como
+   * leída una notificación pendiente.
+   */
   protected onMarkAsRead(notification: Notification): void {
     if (!notification.isRead) {
       this.store.markAsRead(notification.id);
     }
   }
 
-  protected onMarkAsUnread(notification: Notification): void {
-    if (notification.isRead) {
-      this.store.markAsUnread(notification.id);
-    }
-  }
-
-  protected onToggleRead(notification: Notification): void {
-    if (notification.isRead) {
-      this.store.markAsUnread(notification.id);
-    } else {
-      this.store.markAsRead(notification.id);
-    }
-  }
-
   protected onMarkAllAsRead(): void {
-    this.store.markAllAsRead(this.TEMP_USER_ID);
-  }
-
-  protected onDelete(notificationId: string): void {
-    this.store.deleteNotification(notificationId);
+    this.store.markAllAsRead(this.userId);
   }
 
   /**

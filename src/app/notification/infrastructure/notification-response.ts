@@ -1,15 +1,18 @@
-import { BaseResource, BaseResponse } from '../../shared/infrastructure/base-response';
-
-export interface NotificationResource extends BaseResource {
-  id: string;
-  userId: string;
-  orderId: string | null;
+/**
+ * @summary Resource DTO para notificaciones.
+ * @remarks Refleja el NotificationResource real del backend
+ * (fuelbridge-notification-service): id/userId/referenceId numéricos,
+ * read en vez de isRead y referenceId en vez de orderId. title existe en
+ * el backend pero ninguna pantalla lo muestra, así que no se mapea.
+ * @author FuelBridge Platform
+ */
+export interface NotificationResource {
+  id: number;
+  userId: number;
   type: string;
+  title: string;
   message: string;
-  isRead: boolean;
+  read: boolean;
+  referenceId: number | null;
   createdAt: string;
-}
-
-export interface NotificationsResponse extends BaseResponse {
-  notifications: NotificationResource[];
 }

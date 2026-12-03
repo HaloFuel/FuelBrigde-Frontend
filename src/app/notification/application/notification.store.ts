@@ -3,6 +3,12 @@ import { retry } from 'rxjs';
 import { NotificationApi } from '../infrastructure/notification-api';
 import { Notification } from '../domain/model/notification.entity';
 
+/**
+ * @summary Store de estado para el BC Notification.
+ * @remarks El backend solo permite listar por usuario y marcar como leída;
+ * no admite crear, eliminar ni marcar como no leída desde la pantalla.
+ * @author FuelBridge Platform
+ */
 @Injectable({ providedIn: 'root' })
 export class NotificationStore {
   private readonly api = inject(NotificationApi);
@@ -26,16 +32,16 @@ export class NotificationStore {
     this._notificationList().filter((n) => n.isRead),
   );
   public readonly unreadCount = computed(() => this.unreadNotifications().length);
-  
-/**
- * Sprint 1 - US-29 / US-30
- * Counts unread fuel order notifications.
- */
-public readonly unreadOrderCount = computed(() =>
-  this.unreadNotifications().filter(
-    notification => notification.isOrderEvent()
-  ).length
-);
+
+  /**
+   * Sprint 1 - US-29 / US-30
+   * Counts unread fuel order notifications.
+   */
+  public readonly unreadOrderCount = computed(() =>
+    this.unreadNotifications().filter(
+      notification => notification.isOrderEvent()
+    ).length
+  );
 
   public readonly orderNotifications = computed(() =>
     this._notificationList().filter((n) => n.isOrderEvent()),
@@ -81,21 +87,6 @@ public readonly unreadOrderCount = computed(() =>
     });
   }
 
-  loadNotificationsByOrder(orderId: string): void {
-    this._isLoading.set(true);
-    this._error.set('');
-    this.api.getNotificationsByOrder(orderId).pipe(retry(2)).subscribe({
-      next: (notifications) => {
-        this._notificationList.set(notifications);
-        this._isLoading.set(false);
-      },
-      error: (err) => {
-        this._error.set(err.message || 'Failed to load notifications for order');
-        this._isLoading.set(false);
-      },
-    });
-  }
-
   loadNotificationById(notificationId: string): void {
     this._isLoading.set(true);
     this._error.set('');
@@ -111,58 +102,19 @@ public readonly unreadOrderCount = computed(() =>
     });
   }
 
-  createNotification(
-    request: Pick<Notification, 'userId' | 'orderId' | 'type' | 'message'>,
-    onSuccess?: () => void,
-  ): void {
-    this._isLoading.set(true);
-    this._error.set('');
-    this._successMsg.set('');
-    this.api.createNotification(request).pipe(retry(2)).subscribe({
-      next: (notification) => {
-        this._notificationList.update((list) => [notification, ...list]);
-        this._successMsg.set('Notification created successfully');
-        this._isLoading.set(false);
-        onSuccess?.();
-      },
-      error: (err) => {
-        this._error.set(err.message || 'Failed to create notification');
-        this._isLoading.set(false);
-      },
-    });
-  }
-
   markAsRead(notificationId: string): void {
     this._isLoading.set(true);
     this._error.set('');
     this.api.markAsRead(notificationId).pipe(retry(2)).subscribe({
       next: (updated) => {
         this._notificationList.update((list) =>
-          list.map((n) => { if (n.id === notificationId) { n.markAsRead(); } return n; }),
+          list.map((n) => (n.id === notificationId ? updated : n)),
         );
         this._selectedNotification.set(updated);
         this._isLoading.set(false);
       },
       error: (err) => {
         this._error.set(err.message || 'Failed to mark notification as read');
-        this._isLoading.set(false);
-      },
-    });
-  }
-
-  markAsUnread(notificationId: string): void {
-    this._isLoading.set(true);
-    this._error.set('');
-    this.api.markAsUnread(notificationId).pipe(retry(2)).subscribe({
-      next: (updated) => {
-        this._notificationList.update((list) =>
-          list.map((n) => { if (n.id === notificationId) { n.markAsUnread(); } return n; }),
-        );
-        this._selectedNotification.set(updated);
-        this._isLoading.set(false);
-      },
-      error: (err) => {
-        this._error.set(err.message || 'Failed to mark notification as unread');
         this._isLoading.set(false);
       },
     });
@@ -182,21 +134,6 @@ public readonly unreadOrderCount = computed(() =>
       },
       error: (err) => {
         this._error.set(err.message || 'Failed to mark all notifications as read');
-        this._isLoading.set(false);
-      },
-    });
-  }
-
-  deleteNotification(notificationId: string): void {
-    this._isLoading.set(true);
-    this._error.set('');
-    this.api.deleteNotification(notificationId).pipe(retry(2)).subscribe({
-      next: () => {
-        this._notificationList.update((list) => list.filter((n) => n.id !== notificationId));
-        this._isLoading.set(false);
-      },
-      error: (err) => {
-        this._error.set(err.message || 'Failed to delete notification');
         this._isLoading.set(false);
       },
     });
