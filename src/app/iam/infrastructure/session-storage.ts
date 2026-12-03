@@ -40,7 +40,9 @@ export class SessionStorage {
       const parsed = JSON.parse(raw) as StoredSession;
       // Una sesión guardada por la versión anterior no trae la empresa del usuario:
       // se descarta para que vuelva a iniciar sesión y se obtengan sus datos reales.
-      if (parsed.companyId === undefined || parsed.providerId === undefined) {
+      if (parsed.companyId === undefined || parsed.providerId === undefined ||
+          !Array.isArray(parsed.roles) || !parsed.roles.every((role) => typeof role === 'string') ||
+          typeof parsed.token !== 'string' || !parsed.token) {
         localStorage.removeItem(STORAGE_KEY);
         return null;
       }

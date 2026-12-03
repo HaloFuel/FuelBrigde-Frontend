@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { catchError, map, Observable } from 'rxjs';
-import { ErrorHandlingEnabledBaseType } from '../../shared/infrastructure/error-handling-enabled-base-type';
+import { InventoryErrorHandling } from './inventory-error-handling';
 import { environment } from '../../../environments/environment';
 import { InventoryItem } from '../domain/model/inventory-item.entity';
 import { ProductResource, UpdateStockBody } from './product-response';
@@ -15,7 +15,7 @@ const productsUrl = `${environment.serverBasePath}${environment.inventoryEndpoin
  * POST /fuel-products/{id}/update-stock. No hay reserva de stock desde esta
  * pantalla: las reservas las hace Fulfillment al programar una entrega.
  */
-export class InventoryApiEndpoint extends ErrorHandlingEnabledBaseType {
+export class InventoryApiEndpoint extends InventoryErrorHandling {
   private readonly assembler = new InventoryAssembler();
 
   constructor(private readonly http: HttpClient) {

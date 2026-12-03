@@ -42,7 +42,7 @@
   <!-- Selling Trend Chart -->
   <mat-card class="chart-card" (click)="goToReports()" style="cursor:pointer">
     <mat-card-content>
-      <app-trend-chart></app-trend-chart>
+      <app-trend-chart [monthlyData]="monthlyTrend"></app-trend-chart>
     </mat-card-content>
   </mat-card>
 

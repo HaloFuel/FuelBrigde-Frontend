@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { catchError, map, Observable } from 'rxjs';
-import { ErrorHandlingEnabledBaseType } from '../../shared/infrastructure/error-handling-enabled-base-type';
+import { InventoryErrorHandling } from './inventory-error-handling';
 import { environment } from '../../../environments/environment';
 import { FuelProduct, CreateProductPayload, UpdateProductPayload } from '../domain/model/fuel-product.entity';
 import { ProductResource, UpdateStockBody } from './product-response';
@@ -15,7 +15,7 @@ const productsUrl = `${environment.serverBasePath}${environment.inventoryEndpoin
  * como un PATCH genérico.
  * @author FuelBridge Platform
  */
-export class ProductApiEndpoint extends ErrorHandlingEnabledBaseType {
+export class ProductApiEndpoint extends InventoryErrorHandling {
   private readonly assembler = new ProductAssembler();
 
   constructor(private readonly http: HttpClient) {

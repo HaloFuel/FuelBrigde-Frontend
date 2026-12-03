@@ -2,6 +2,7 @@
   "nav": {
     "dashboard": "Dashboard",
     "inventory": "Inventory",
+    "catalog": "Catalog",
     "ordering": "Orders",
     "fulfillment": "Fulfillment",
     "notifications": "Notifications",
@@ -13,7 +14,8 @@
     "total-fuel": "Total Fuel Sales",
     "pending-orders": "Pending Orders",
     "selling-trend": "Sales Trend",
-    "selling-subtitle": "Sales performance over time",
+    "selling-subtitle": "Monthly amounts from completed payments",
+    "chart-empty": "No sales recorded yet",
     "daily": "Daily",
     "weekly": "Weekly",
     "monthly": "Monthly",
@@ -106,6 +108,23 @@
       "price": "Price per Liter",
       "unit": "Unit",
       "status": "Status"
+    }
+  },
+  "product-catalog": {
+    "refresh": "Refresh products",
+    "loading": "Loading products…",
+    "updating": "Updating products…",
+    "access-denied": "Access denied. You do not have permission to view these products.",
+    "title": "Product Catalog",
+    "subtitle": "Fuel products available to order",
+    "empty": "No products available",
+    "fields": {
+      "id": "Product ID",
+      "name": "Product Name",
+      "type": "Fuel Type",
+      "price": "Price per unit",
+      "unit": "Unit",
+      "provider": "Provider"
     }
   },
   "product-form": {
