@@ -1,3 +1,4 @@
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Component, OnInit, OnChanges, OnDestroy, ElementRef, Input, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
@@ -6,7 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTableModule } from '@angular/material/table';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { of } from 'rxjs';
+import { of, Subject, takeUntil } from 'rxjs';
 import { Chart, registerables } from 'chart.js';
 
 import { DashboardStore } from '../../../application/dashboard.store';
@@ -23,57 +24,101 @@ Chart.register(...registerables);
 @Component({
   selector: 'app-trend-chart',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, TranslatePipe, MatIconModule],
   template: `
     <div class="chart-header">
       <div>
-        <div class="chart-title">Selling trend</div>
-        <div class="chart-subtitle">Revenue from completed payments, by month</div>
+        <div class="chart-title">{{ 'dashboard.selling-trend' | translate }}</div>
+        <div class="chart-subtitle">{{ 'dashboard.selling-subtitle' | translate }}</div>
       </div>
     </div>
+
     <div class="chart-area" (click)="onChartClick()">
       @if (months.length === 0) {
-        <div class="chart-empty">No sales recorded yet</div>
+        <div class="chart-empty">
+          <mat-icon aria-hidden="true">bar_chart</mat-icon>
+          <span>{{ 'dashboard.chart-empty' | translate }}</span>
+        </div>
       } @else {
         <canvas #chartCanvas></canvas>
       }
     </div>
   `,
+
   styles: [`
     .chart-header {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 16px;
       margin-bottom: 24px;
     }
+
     .chart-title {
       font-size: 18px;
       font-weight: 600;
       color: #1a2744;
     }
+
     .chart-subtitle {
       font-size: 13px;
-      color: #8b9ab5;
+      color: #64748b;
       margin-top: 2px;
+      line-height: 1.5;
     }
     .chart-area {
       cursor: pointer;
       height: 220px;
+      width: 100%;
+      min-width: 0;
+      position: relative;
     }
     .chart-empty {
       height: 220px;
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #8b9ab5;
+      flex-direction: column;
+      gap: 12px;
+      text-align: center;
+      color: #64748b;
       font-size: 14px;
+    }
+    .chart-empty mat-icon {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 56px;
+      height: 56px;
+      font-size: 28px;
+      border-radius: 50%;
+      background: #e2e8f0;
     }
     canvas {
       height: 220px !important;
+      max-width: 100%;
+    }
+
+    @media (max-width: 600px) {
+      .chart-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+
+      .chart-title {
+        font-size: 16px;
+      }
+
+      .chart-subtitle {
+        font-size: 12px;
+      }
     }
   `]
 })
-export class TrendChartComponent implements OnChanges, OnDestroy {
+export class TrendChartComponent implements OnInit, OnChanges, OnDestroy {
   @ViewChild('chartCanvas') chartCanvas?: ElementRef<HTMLCanvasElement>;
 
   /** Desglose mensual real: GET /analytics/providers/{id} o /analytics/buyers/{id}. */
@@ -81,15 +126,32 @@ export class TrendChartComponent implements OnChanges, OnDestroy {
 
   months: MonthlyAmountResource[] = [];
   private chart: Chart | null = null;
+  private readonly destroy$ = new Subject<void>();
+  private renderTimer?: ReturnType<typeof setTimeout>;
   private router = inject(Router);
+  private readonly translate = inject(TranslateService);
+
+  ngOnInit(): void {
+    this.translate.onLangChange
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => this.scheduleRender());
+  }
+
+  private scheduleRender(): void {
+    clearTimeout(this.renderTimer);
+    this.renderTimer = setTimeout(() => this.render());
+  }
 
   ngOnChanges(): void {
     this.months = [...this.monthlyData].sort((a, b) => a.month.localeCompare(b.month));
     // El canvas solo existe en el DOM cuando hay meses que mostrar.
-    setTimeout(() => this.render());
+    this.scheduleRender();
   }
 
   ngOnDestroy(): void {
+    clearTimeout(this.renderTimer);
+    this.destroy$.next();
+    this.destroy$.complete();
     this.chart?.destroy();
   }
 
@@ -99,6 +161,7 @@ export class TrendChartComponent implements OnChanges, OnDestroy {
 
   private render(): void {
     this.chart?.destroy();
+    this.chart = null;
     if (this.months.length === 0 || !this.chartCanvas) return;
 
     const labels = this.months.map((m) => this.formatMonthLabel(m.month));
@@ -121,7 +184,9 @@ export class TrendChartComponent implements OnChanges, OnDestroy {
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
+        plugins: {
+          legend: { display: false }
+        },
         scales: {
           x: {
             grid: { display: false },
@@ -136,7 +201,8 @@ export class TrendChartComponent implements OnChanges, OnDestroy {
   private formatMonthLabel(month: string): string {
     const [year, monthNum] = month.split('-').map(Number);
     const date = new Date(year, (monthNum || 1) - 1, 1);
-    return date.toLocaleDateString('en-US', { month: 'short', year: '2-digit' });
+    const locale = this.translate.getCurrentLang() === 'es' ? 'es-PE' : 'en-US';
+    return date.toLocaleDateString(locale, { month: 'short', year: '2-digit' });
   }
 }
 
@@ -153,6 +219,7 @@ export class TrendChartComponent implements OnChanges, OnDestroy {
     MatTableModule,
     MatProgressSpinnerModule,
     TrendChartComponent,
+    TranslatePipe,
   ],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css'
@@ -164,6 +231,7 @@ export class Dashboard implements OnInit {
   private readonly iam = inject(IamStore);
   private readonly reportingApi = inject(ReportingApi);
   private readonly router = inject(Router);
+  private readonly translate = inject(TranslateService);
 
   // From existing DashboardStore
   totalFuel = this.store.totalFuel;
@@ -199,9 +267,11 @@ export class Dashboard implements OnInit {
 
     orders$.subscribe((orders) => {
       const pending = orders.filter((o: any) => o.status === 'PENDING').length;
+
       this.store.totalFuel.set(
         orders.reduce((sum: number, o: any) => sum + Number(o.requestedQuantity || 0), 0)
       );
+
       this.store.pendingOrders.set(pending);
     });
   }
@@ -228,15 +298,38 @@ export class Dashboard implements OnInit {
   }
 
   formatEta(order: Order): string {
-    if (order.status === 'DELIVERED' || order.status === 'CLOSED') return 'Completed';
+    const locale = this.translate.getCurrentLang() === 'es'
+      ? 'es-PE'
+      : 'en-US';
+
+    if (order.status === 'DELIVERED' || order.status === 'CLOSED') {
+      return this.translate.instant('dashboard.completed');
+    }
+
     if (order.dispatchedAt) {
       const date = new Date(order.dispatchedAt);
-      return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+      return date.toLocaleDateString(locale, {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
     }
+
     if (order.createdAt) {
-      const eta = new Date(new Date(order.createdAt).getTime() + 2 * 24 * 60 * 60 * 1000);
-      return eta.toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      const eta = new Date(
+        new Date(order.createdAt).getTime() + 2 * 24 * 60 * 60 * 1000
+      );
+
+      return eta.toLocaleDateString(locale, {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
     }
+
     return '—';
   }
 

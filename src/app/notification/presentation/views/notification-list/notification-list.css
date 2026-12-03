@@ -266,3 +266,147 @@ mat-chip.payment-registered {
   height: 48px;
   width: 48px;
 }
+
+
+/* Notification visual improvements */
+.notification-list-container {
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+  gap: 24px;
+}
+
+.header-content h1 {
+  font-size: 28px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.header-content p {
+  font-size: 14px;
+  color: #64748b;
+  line-height: 1.5;
+}
+
+.header-actions {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.notifications-panel {
+  min-width: 0;
+  gap: 16px;
+}
+
+.notification-card,
+.empty-state {
+  min-width: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+}
+
+.notification-card {
+  border-left-width: 4px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.notification-time {
+  color: #64748b;
+}
+
+.notification-message,
+.notification-meta {
+  overflow-wrap: anywhere;
+}
+
+.notification-meta {
+  flex-wrap: wrap;
+}
+
+/* Consistent empty state */
+.empty-state {
+  padding: 48px 16px;
+  gap: 12px;
+  color: #64748b;
+  text-align: center;
+}
+
+.empty-state mat-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  font-size: 28px;
+  border-radius: 50%;
+  background: #e2e8f0;
+  color: #64748b;
+}
+
+.empty-state p {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* Button interaction */
+button:not(:disabled):hover {
+  background-color: #eff6ff;
+}
+
+.header-actions button.active-filter {
+  background: #e0e7ff;
+  color: #1e40af;
+}
+
+button:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 3px;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+/* Responsive layout */
+@media (max-width: 768px) {
+  .notification-list-container {
+    padding: 0;
+    gap: 16px;
+  }
+
+  .header-content h1 {
+    font-size: 24px;
+  }
+
+  .header-actions {
+    width: 100%;
+    gap: 8px;
+  }
+
+  .notification-card {
+    padding: 12px;
+    gap: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .notification-card {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .notification-actions {
+    grid-column: 2;
+    justify-content: flex-end;
+  }
+
+  .header-actions button {
+    max-width: 100%;
+  }
+
+  .empty-state {
+    padding: 32px 16px;
+  }
+}

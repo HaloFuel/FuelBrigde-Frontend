@@ -1,79 +1,88 @@
-.toolbar {
-  background: #FFFFFF;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
-  padding: 0 2rem;
-  transition: box-shadow 0.3s ease;
-  position: sticky;
-  top: 0;
-  z-index: 1000;
-  height: 64px;
-}
 
-.toolbar:hover {
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.12);
+/* Responsive toolbar improvements */
+.toolbar {
+  width: 100%;
+  min-width: 0;
+  gap: 8px;
+  padding: 0 24px;
 }
 
 .toolbar-logo {
-  height: 40px;
-  width: auto;
-  margin-right: 12px;
-  transition: transform 0.3s ease;
-}
-
-.toolbar-logo:hover {
-  transform: scale(1.05);
+  flex-shrink: 0;
+  margin-right: 4px;
 }
 
 .toolbar-title {
-  font-weight: 700;
-  font-size: 24px;
-  color: #1e3a8a; /* Azul corporativo de FuelBridge */
-  letter-spacing: 0.5px;
-  margin: 0;
-  transition: color 0.3s ease;
+  white-space: nowrap;
 }
 
-.toolbar-title:hover {
-  color: #f59e0b; /* Efecto hover con naranja FuelBridge */
+.toolbar-username {
+  min-width: 0;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .spacer {
   flex: 1 1 auto;
+  min-width: 0;
 }
 
-/* Integración del Language Switcher */
-::ng-deep app-language-switcher {
-  margin-left: 1rem;
+.toolbar app-language-switcher {
+  flex-shrink: 0;
+  margin-left: 0;
 }
 
-/* Responsive Design */
+.toolbar button:focus-visible,
+.toolbar a:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
 @media (max-width: 768px) {
   .toolbar {
-    padding: 0 1rem;
+    padding: 0 12px;
+    gap: 6px;
   }
-  .toolbar-logo {
-    height: 36px;
-  }
-  .toolbar-title {
-    font-size: 20px;
+
+  .toolbar-username {
+    display: none;
   }
 }
 
 @media (max-width: 480px) {
+  .toolbar {
+    padding: 0 8px;
+    gap: 4px;
+    height: 64px;
+  }
+
   .toolbar-logo {
-    height: 32px;
-    margin-right: 8px;
+    height: 28px;
+    margin-right: 0;
   }
+
   .toolbar-title {
-    font-size: 18px;
+    font-size: 16px;
+    letter-spacing: 0;
   }
-  ::ng-deep app-language-switcher {
-    margin-left: 0.5rem;
+
+  .toolbar app-language-switcher {
+    margin-left: 0;
+  }
+
+  .toolbar button,
+  .toolbar a {
+    padding: 0 8px;
+    min-width: 0;
+    font-size: 12px;
+    white-space: nowrap;
   }
 }
 
-.toolbar-username {
-  margin-right: 0.5rem;
-  font-weight: 500;
-  color: #1e3a8a;
+@media (max-width: 380px) {
+  .toolbar-title {
+    display: none;
+  }
 }

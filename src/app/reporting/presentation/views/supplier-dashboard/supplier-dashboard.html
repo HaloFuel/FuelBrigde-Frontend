@@ -129,9 +129,12 @@
           <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
 
           <tr class="mat-row" *matNoDataRow>
-            <td class="mat-cell" colspan="3" style="text-align: center; padding: 2rem;">
-              {{ 'supplier-dashboard.empty' | translate }}
-            </td>
+            <td class="mat-cell" colspan="3">
+  <div class="empty-state">
+    <mat-icon aria-hidden="true">assessment</mat-icon>
+    <span>{{ 'supplier-dashboard.empty' | translate }}</span>
+  </div>
+</td>
           </tr>
         </table>
       </div>

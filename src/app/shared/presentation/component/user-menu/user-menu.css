@@ -53,3 +53,55 @@
     max-width: 80px;
   }
 }
+
+
+/* Responsive user menu improvements */
+:host {
+  min-width: 0;
+}
+
+.user-menu-trigger {
+  min-width: 0;
+  transition: background-color 0.2s ease;
+}
+
+.user-menu-trigger:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.user-menu-trigger:active {
+  background: #dbeafe;
+}
+
+@media (max-width: 768px) {
+  :host {
+    margin-right: 0;
+  }
+
+  .user-menu-trigger {
+    padding: 0 8px;
+  }
+}
+
+@media (max-width: 600px) {
+  .user-name,
+  .user-chevron {
+    display: none;
+  }
+
+  .user-menu-trigger {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    gap: 0;
+    justify-content: center;
+    border-radius: 50%;
+  }
+
+  .user-avatar {
+    font-size: 26px;
+    width: 26px;
+    height: 26px;
+  }
+}
