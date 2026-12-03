@@ -38,6 +38,146 @@
             Proveedor
           </button>
         </div>
+
+        <mat-button-toggle-group
+          class="company-mode-toggle"
+          [value]="companyMode()"
+          [disabled]="isLoading()"
+          (change)="setCompanyMode($event.value)"
+          aria-label="Modo de registro de empresa"
+        >
+          <mat-button-toggle value="existing">Unirme a una empresa existente</mat-button-toggle>
+          <mat-button-toggle value="new">Registrar una empresa nueva</mat-button-toggle>
+        </mat-button-toggle-group>
+
+        @if (isJoiningExisting()) {
+          <mat-form-field appearance="outline">
+            <mat-label>{{ isBuyer() ? 'Empresa compradora' : 'Empresa proveedora' }}</mat-label>
+            <mat-select
+              [value]="selectedCompanyId()"
+              (selectionChange)="selectCompany($event.value)"
+              [disabled]="isLoadingCompanies()"
+            >
+              @for (company of existingCompanies(); track company.id) {
+                <mat-option [value]="company.id">{{ company.name }}</mat-option>
+              }
+            </mat-select>
+            <mat-icon matPrefix>apartment</mat-icon>
+          </mat-form-field>
+          @if (isLoadingCompanies()) {
+            <p class="field-hint">Cargando empresas...</p>
+          } @else if (existingCompanies().length === 0) {
+            <p class="field-hint">No hay empresas registradas todavía. Elige "Registrar una empresa nueva".</p>
+          }
+          @if (companySelectionError()) {
+            <div class="error-container" role="alert">
+              <mat-icon>error_outline</mat-icon>
+              <p>{{ companySelectionError() }}</p>
+            </div>
+          }
+        } @else if (isBuyer()) {
+          <div class="company-form" [formGroup]="buyerCompanyForm">
+            <mat-form-field appearance="outline">
+              <mat-label>Nombre de la empresa</mat-label>
+              <input matInput formControlName="name" />
+              @if (buyerCompanyForm.get('name')?.invalid && buyerCompanyForm.get('name')?.touched) {
+                <mat-error>{{ getCompanyFieldError(buyerCompanyForm, 'name') }}</mat-error>
+              }
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>RUC</mat-label>
+              <input matInput formControlName="ruc" placeholder="20609876543" />
+              @if (buyerCompanyForm.get('ruc')?.invalid && buyerCompanyForm.get('ruc')?.touched) {
+                <mat-error>{{ getCompanyFieldError(buyerCompanyForm, 'ruc') }}</mat-error>
+              }
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Sector</mat-label>
+              <mat-select formControlName="sector">
+                @for (sector of sectors; track sector.value) {
+                  <mat-option [value]="sector.value">{{ sector.label | translate }}</mat-option>
+                }
+              </mat-select>
+              @if (buyerCompanyForm.get('sector')?.invalid && buyerCompanyForm.get('sector')?.touched) {
+                <mat-error>{{ getCompanyFieldError(buyerCompanyForm, 'sector') }}</mat-error>
+              }
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Dirección</mat-label>
+              <input matInput formControlName="address" />
+              @if (buyerCompanyForm.get('address')?.invalid && buyerCompanyForm.get('address')?.touched) {
+                <mat-error>{{ getCompanyFieldError(buyerCompanyForm, 'address') }}</mat-error>
+              }
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Correo de contacto</mat-label>
+              <input matInput type="email" formControlName="contactEmail" />
+              @if (buyerCompanyForm.get('contactEmail')?.invalid && buyerCompanyForm.get('contactEmail')?.touched) {
+                <mat-error>{{ getCompanyFieldError(buyerCompanyForm, 'contactEmail') }}</mat-error>
+              }
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Teléfono</mat-label>
+              <input matInput formControlName="phone" />
+              @if (buyerCompanyForm.get('phone')?.invalid && buyerCompanyForm.get('phone')?.touched) {
+                <mat-error>{{ getCompanyFieldError(buyerCompanyForm, 'phone') }}</mat-error>
+              }
+            </mat-form-field>
+          </div>
+        } @else {
+          <div class="company-form" [formGroup]="providerCompanyForm">
+            <mat-form-field appearance="outline">
+              <mat-label>Nombre de la empresa</mat-label>
+              <input matInput formControlName="name" />
+              @if (providerCompanyForm.get('name')?.invalid && providerCompanyForm.get('name')?.touched) {
+                <mat-error>{{ getCompanyFieldError(providerCompanyForm, 'name') }}</mat-error>
+              }
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>RUC</mat-label>
+              <input matInput formControlName="ruc" placeholder="20601234567" />
+              @if (providerCompanyForm.get('ruc')?.invalid && providerCompanyForm.get('ruc')?.touched) {
+                <mat-error>{{ getCompanyFieldError(providerCompanyForm, 'ruc') }}</mat-error>
+              }
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Dirección</mat-label>
+              <input matInput formControlName="address" />
+              @if (providerCompanyForm.get('address')?.invalid && providerCompanyForm.get('address')?.touched) {
+                <mat-error>{{ getCompanyFieldError(providerCompanyForm, 'address') }}</mat-error>
+              }
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Teléfono</mat-label>
+              <input matInput formControlName="phone" />
+              @if (providerCompanyForm.get('phone')?.invalid && providerCompanyForm.get('phone')?.touched) {
+                <mat-error>{{ getCompanyFieldError(providerCompanyForm, 'phone') }}</mat-error>
+              }
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Combustibles ofrecidos</mat-label>
+              <mat-select formControlName="fuelTypesOffered" multiple>
+                @for (fuelType of fuelTypes; track fuelType.value) {
+                  <mat-option [value]="fuelType.value">{{ fuelType.label | translate }}</mat-option>
+                }
+              </mat-select>
+              @if (providerCompanyForm.get('fuelTypesOffered')?.invalid && providerCompanyForm.get('fuelTypesOffered')?.touched) {
+                <mat-error>At least one fuel type is required</mat-error>
+              }
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Descripción</mat-label>
+              <textarea matInput formControlName="description" rows="2"></textarea>
+            </mat-form-field>
+          </div>
+        }
+
+        @if (companyError()) {
+          <div class="error-container" role="alert">
+            <mat-icon>error_outline</mat-icon>
+            <p>{{ companyError() }}</p>
+          </div>
+        }
       }
 
       <form [formGroup]="credentialsForm" (ngSubmit)="submit()">

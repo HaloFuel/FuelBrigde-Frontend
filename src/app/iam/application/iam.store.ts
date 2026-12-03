@@ -2,6 +2,12 @@ import { Injectable, signal, computed, inject } from '@angular/core';
 import { IamApi } from '../infrastructure/iam-api';
 import { SessionStorage } from '../infrastructure/session-storage';
 import { AuthenticatedUser, Role, SignUpPayload } from '../domain/model/session.entity';
+import {
+  BuyerCompanyResource,
+  CreateBuyerCompanyRequest,
+  CreateProviderCompanyRequest,
+  ProviderCompanyResource,
+} from '../infrastructure/iam-response';
 
 /**
  * @summary Store para gestión de estado del BC IAM.
@@ -19,11 +25,21 @@ export class IamStore {
   private readonly _isLoading = signal<boolean>(false);
   private readonly _error = signal<string | null>(null);
 
+  // ── Company directory state (para el registro: unirse o crear empresa) ────
+  private readonly _buyerCompanies = signal<BuyerCompanyResource[]>([]);
+  private readonly _providerCompanies = signal<ProviderCompanyResource[]>([]);
+  private readonly _isLoadingCompanies = signal<boolean>(false);
+  private readonly _companyError = signal<string | null>(null);
+
   // ── Selectors (readonly) ─────────────────────────────────────────────────
   readonly session = this._session.asReadonly();
   readonly isLoading = this._isLoading.asReadonly();
   readonly error = this._error.asReadonly();
   readonly isAuthenticated = computed(() => this._session() !== null);
+  readonly buyerCompanies = this._buyerCompanies.asReadonly();
+  readonly providerCompanies = this._providerCompanies.asReadonly();
+  readonly isLoadingCompanies = this._isLoadingCompanies.asReadonly();
+  readonly companyError = this._companyError.asReadonly();
   /** Empresa proveedora del usuario conectado (null si no tiene). */
   readonly providerId = computed(() => this._session()?.providerId ?? null);
   /** Empresa compradora del usuario conectado (null si no tiene). */
@@ -46,15 +62,22 @@ export class IamStore {
     });
   }
 
-  signUp(username: string, password: string, role: Role, onSuccess?: () => void): void {
+  signUp(
+    username: string,
+    password: string,
+    role: Role,
+    companyId: number | null,
+    providerId: number | null,
+    onSuccess?: () => void,
+  ): void {
     this._isLoading.set(true);
     this._error.set(null);
     const payload: SignUpPayload = {
       username,
       password,
       roles: [role],
-      companyId: null,
-      providerId: null,
+      companyId,
+      providerId,
     };
     this.api.signUp(payload).subscribe({
       next: () => {
@@ -67,6 +90,81 @@ export class IamStore {
         this._isLoading.set(false);
       },
     });
+  }
+
+  /**
+   * Carga las empresas compradoras existentes para el selector de "unirme a
+   * una empresa existente" del registro. Público en el backend: no requiere
+   * sesión (el usuario todavía no tiene una en ese momento).
+   */
+  loadBuyerCompanies(): void {
+    this._isLoadingCompanies.set(true);
+    this._companyError.set(null);
+    this.api.getBuyerCompanies().subscribe({
+      next: (companies) => {
+        this._buyerCompanies.set(companies);
+        this._isLoadingCompanies.set(false);
+      },
+      error: (err: Error) => {
+        this._companyError.set(err.message);
+        this._isLoadingCompanies.set(false);
+      },
+    });
+  }
+
+  /** Equivalente a loadBuyerCompanies para empresas proveedoras. */
+  loadProviderCompanies(): void {
+    this._isLoadingCompanies.set(true);
+    this._companyError.set(null);
+    this.api.getProviderCompanies().subscribe({
+      next: (companies) => {
+        this._providerCompanies.set(companies);
+        this._isLoadingCompanies.set(false);
+      },
+      error: (err: Error) => {
+        this._companyError.set(err.message);
+        this._isLoadingCompanies.set(false);
+      },
+    });
+  }
+
+  /**
+   * Registra una empresa compradora nueva (POST /buyer-companies, público) y
+   * entrega su id a onSuccess para continuar con el sign-up.
+   */
+  createBuyerCompany(payload: CreateBuyerCompanyRequest, onSuccess: (companyId: number) => void): void {
+    this._isLoadingCompanies.set(true);
+    this._companyError.set(null);
+    this.api.createBuyerCompany(payload).subscribe({
+      next: (company) => {
+        this._isLoadingCompanies.set(false);
+        onSuccess(company.id);
+      },
+      error: (err: Error) => {
+        this._companyError.set(err.message);
+        this._isLoadingCompanies.set(false);
+      },
+    });
+  }
+
+  /** Equivalente a createBuyerCompany para empresas proveedoras (POST /provider-companies). */
+  createProviderCompany(payload: CreateProviderCompanyRequest, onSuccess: (providerId: number) => void): void {
+    this._isLoadingCompanies.set(true);
+    this._companyError.set(null);
+    this.api.createProviderCompany(payload).subscribe({
+      next: (company) => {
+        this._isLoadingCompanies.set(false);
+        onSuccess(company.id);
+      },
+      error: (err: Error) => {
+        this._companyError.set(err.message);
+        this._isLoadingCompanies.set(false);
+      },
+    });
+  }
+
+  clearCompanyError(): void {
+    this._companyError.set(null);
   }
 
   /**

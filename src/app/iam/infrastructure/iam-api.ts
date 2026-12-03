@@ -4,25 +4,44 @@ import { Observable, catchError, map, switchMap, throwError } from 'rxjs';
 import { BaseApi } from '../../shared/infrastructure/base-api';
 import { environment } from '../../../environments/environment';
 import { AuthenticatedUser, SignUpPayload } from '../domain/model/session.entity';
-import { SignInResource, SignUpResource, UserResource } from './iam-response';
+import {
+  BuyerCompanyResource,
+  CreateBuyerCompanyRequest,
+  CreateProviderCompanyRequest,
+  ProviderCompanyResource,
+  SignInResource,
+  SignUpResource,
+  UserResource,
+} from './iam-response';
 import { IamAssembler } from './iam-assembler';
 
 const signInUrl = `${environment.serverBasePath}${environment.iamSignInEndpointPath}`;
 const signUpUrl = `${environment.serverBasePath}${environment.iamSignUpEndpointPath}`;
 const signOutUrl = `${environment.serverBasePath}${environment.iamSignOutEndpointPath}`;
 const usersUrl = `${environment.serverBasePath}${environment.iamUsersEndpointPath}`;
+const buyerCompaniesUrl = `${environment.serverBasePath}${environment.iamBuyerCompaniesEndpointPath}`;
+const providerCompaniesUrl = `${environment.serverBasePath}${environment.iamProviderCompaniesEndpointPath}`;
 
+/**
+ * Prefiere siempre el mensaje real del backend (ApplicationError: code, message,
+ * details) sobre uno genérico, para que el usuario vea por ejemplo "Username
+ * already exists" o "RUC 20609876543 is already registered" en vez de un texto
+ * inventado. Las únicas excepciones son 401 (más claro en español para el login)
+ * y falta de conexión, donde el backend no llega a responder un cuerpo.
+ */
 function toFriendlyError(operation: string) {
   return (error: HttpErrorResponse): Observable<never> => {
     let message = operation;
     if (error.status === 401) {
       message = 'Usuario o contraseña incorrectos';
-    } else if (error.status === 409) {
-      message = 'Ese nombre de usuario ya está registrado';
     } else if (error.status === 0) {
       message = 'No se pudo contactar al servidor';
+    } else if (error.error?.details) {
+      message = error.error.details;
     } else if (error.error?.message) {
       message = error.error.message;
+    } else if (error.status === 409) {
+      message = 'Ese nombre de usuario ya está registrado';
     }
     console.error(`[FuelBridge IAM Error] ${operation}`, error);
     return throwError(() => new Error(message));
@@ -73,5 +92,33 @@ export class IamApi extends BaseApi {
   /** Revoca el JWT actual en el backend (el interceptor agrega el header Authorization). */
   signOut(): Observable<void> {
     return this.http.post<void>(signOutUrl, {}).pipe(catchError(toFriendlyError('Sign-out failed')));
+  }
+
+  /** GET /buyer-companies: público, para ofrecer "unirme a una empresa existente" antes de iniciar sesión. */
+  getBuyerCompanies(): Observable<BuyerCompanyResource[]> {
+    return this.http
+      .get<BuyerCompanyResource[]>(buyerCompaniesUrl)
+      .pipe(catchError(toFriendlyError('Could not load buyer companies')));
+  }
+
+  /** POST /buyer-companies: también público; crea la empresa que usará el sign-up como companyId. */
+  createBuyerCompany(payload: CreateBuyerCompanyRequest): Observable<BuyerCompanyResource> {
+    return this.http
+      .post<BuyerCompanyResource>(buyerCompaniesUrl, payload)
+      .pipe(catchError(toFriendlyError('Could not register buyer company')));
+  }
+
+  /** GET /provider-companies: público, equivalente de getBuyerCompanies para proveedores. */
+  getProviderCompanies(): Observable<ProviderCompanyResource[]> {
+    return this.http
+      .get<ProviderCompanyResource[]>(providerCompaniesUrl)
+      .pipe(catchError(toFriendlyError('Could not load provider companies')));
+  }
+
+  /** POST /provider-companies: también público; crea el proveedor que usará el sign-up como providerId. */
+  createProviderCompany(payload: CreateProviderCompanyRequest): Observable<ProviderCompanyResource> {
+    return this.http
+      .post<ProviderCompanyResource>(providerCompaniesUrl, payload)
+      .pipe(catchError(toFriendlyError('Could not register provider company')));
   }
 }
