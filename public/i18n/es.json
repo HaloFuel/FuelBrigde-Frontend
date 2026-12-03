@@ -8,6 +8,11 @@
     "notifications": "Notificaciones",
     "reports": "Reportes"
   },
+  "inventory-access": {
+    "invalid-provider": "Necesitas una asociación válida con una empresa proveedora para gestionar el inventario.",
+    "foreign-products": "La respuesta de inventario no pertenece a tu empresa proveedora.",
+    "product-unavailable": "Este producto no está disponible para tu empresa proveedora."
+  },
   "inventory": {
     "products": "Productos",
     "add-product": "Agregar Producto",
@@ -55,6 +60,8 @@
     "go-home": "Ir al Inicio"
   },
   "product-inventory": {
+    "loading": "Cargando productos…",
+    "updating": "Actualizando productos…",
     "title": "Inventario de Productos",
     "subtitle": "Gestiona tus productos de combustible",
     "show-all": "Mostrar Todos",
@@ -65,7 +72,7 @@
     "fields": {
       "name": "Nombre del Producto",
       "type": "Tipo de Combustible",
-      "price": "Precio por Litro",
+      "price": "Precio por unidad",
       "unit": "Unidad",
       "status": "Estado"
     }
@@ -99,7 +106,7 @@
       "name": "Nombre del Producto",
       "type": "Tipo de Combustible",
       "description": "Descripción",
-      "price": "Precio por Litro",
+      "price": "Precio por unidad",
       "unit": "Unidad",
       "available-stock": "Stock Disponible",
       "capacity": "Capacidad de Almacenamiento",
