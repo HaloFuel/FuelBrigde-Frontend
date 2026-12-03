@@ -3,6 +3,7 @@ import { BehaviorSubject, of } from 'rxjs';
 
 import { OrderingStore } from './ordering.store';
 import { OrderingApi } from '../infrastructure/ordering-api';
+import { IamStore } from '../../iam/application/iam.store';
 import { Order } from '../domain/model/order.entity';
 
 describe('OrderingStore - Sprint 1 US-12', () => {
@@ -19,8 +20,17 @@ describe('OrderingStore - Sprint 1 US-12', () => {
         {
           provide: OrderingApi,
           useValue: {
-            getRequests: () => of([]),
-            getOrders: () => ordersSubject.asObservable()
+            getRequestsByBuyerCompany: () => of([]),
+            getRequestsByProvider: () => of([]),
+            getOrdersByCompany: () => ordersSubject.asObservable(),
+            getOrdersByProvider: () => ordersSubject.asObservable(),
+          }
+        },
+        {
+          provide: IamStore,
+          useValue: {
+            companyId: () => '101',
+            providerId: () => null,
           }
         }
       ]
@@ -44,7 +54,7 @@ describe('OrderingStore - Sprint 1 US-12', () => {
   it('should count only dispatched orders', () => {
 
     ordersSubject.next([
-      createOrder('1', 'CREATED'),
+      createOrder('1', 'PENDING'),
       createOrder('2', 'DISPATCHED'),
       createOrder('3', 'DISPATCHED'),
       createOrder('4', 'DELIVERED')
@@ -68,7 +78,7 @@ describe('OrderingStore - Sprint 1 US-12', () => {
     ordersSubject.next([
       createOrder('1', 'DISPATCHED'),
       createOrder('2', 'DISPATCHED'),
-      createOrder('3', 'CREATED')
+      createOrder('3', 'PENDING')
     ]);
 
     expect(store.dispatchedOrderCount()).toBe(2);

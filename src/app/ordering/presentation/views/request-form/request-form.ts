@@ -107,17 +107,15 @@ export class RequestForm {
       unit:                this.form.value.unit!,
       desiredDeliveryDate: desired,
       deliveryAddress:     this.form.value.deliveryAddress!,
-      status:              'PENDING_APPROVAL',
+      status:              'PENDING',
       rejectionReason:     null,
       createdAt:           now,
       updatedAt:           now,
     });
 
-    if (this.isEdit) {
-      this.store.updateRequest(request);
-    } else {
-      this.store.addRequest(request);
-    }
+    // El backend no admite editar una solicitud existente (no hay PUT
+    // /fuel-requests/{id}); toda solicitud enviada se crea de nuevo.
+    this.store.addRequest(request);
     this.router.navigate(['/ordering/request-list']).then();
   }
 

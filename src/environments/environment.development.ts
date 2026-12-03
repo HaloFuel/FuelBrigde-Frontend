@@ -13,8 +13,8 @@ export const environment = {
   inventoryProductsEndpointPath: '/inventory',
   inventoryStockEndpointPath: '/inventory',
   // Ordering (Solicitudes y Órdenes)
-  orderingRequestsEndpointPath: '/requests',
-  orderingOrdersEndpointPath: '/orders',
+  orderingRequestsEndpointPath: '/fuel-requests',
+  orderingOrdersEndpointPath: '/fuel-orders',
   // Fulfillment (Logística y Despacho)
   fulfillmentVehiclesEndpointPath: '/vehicles',
   fulfillmentDriversEndpointPath: '/drivers',

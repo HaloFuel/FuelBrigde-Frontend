@@ -87,11 +87,18 @@ export class RequestList implements AfterViewChecked {
   }
 
   denyRequest(request: Request) {
-    this.store.deleteRequest(request.id);
+    // El backend exige un motivo para rechazar (POST /fuel-requests/{id}/reject).
+    const reason = window.prompt('Motivo del rechazo:');
+    if (reason && reason.trim()) {
+      this.store.rejectRequest(request.id, reason.trim());
+    }
   }
 
   deleteRequest(id: string) {
-    this.store.deleteRequest(id);
+    const reason = window.prompt('Motivo del rechazo:');
+    if (reason && reason.trim()) {
+      this.store.rejectRequest(id, reason.trim());
+    }
   }
 
   shortId(id: string): string {
