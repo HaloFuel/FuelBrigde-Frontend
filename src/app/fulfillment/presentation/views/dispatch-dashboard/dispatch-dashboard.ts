@@ -9,6 +9,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { RouterModule } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { FulfillmentStore } from '../../../application/fulfillment.store';
+import { IamStore } from '../../../../iam/application/iam.store';
 
 /**
  * @summary Vista de dashboard de despacho.
@@ -34,9 +35,7 @@ import { FulfillmentStore } from '../../../application/fulfillment.store';
 })
 export class DispatchDashboard implements OnInit {
   protected readonly store = inject(FulfillmentStore);
-
-  // TODO: Reemplazar con providerId real de IAM cuando se implemente
-  private readonly TEMP_PROVIDER_ID = '1';
+  private readonly iam = inject(IamStore);
 
   protected readonly displayedColumns: string[] = [
     'orderId',
@@ -51,9 +50,10 @@ export class DispatchDashboard implements OnInit {
   }
 
   protected loadDashboardData(): void {
-    this.store.loadVehiclesByProvider(this.TEMP_PROVIDER_ID);
-    this.store.loadDriversByProvider(this.TEMP_PROVIDER_ID);
-    this.store.loadDeliveriesByProvider(this.TEMP_PROVIDER_ID);
+    const providerId = this.iam.providerId() ?? '';
+    this.store.loadVehiclesByProvider(providerId);
+    this.store.loadDriversByProvider(providerId);
+    this.store.loadDeliveriesByProvider(providerId);
   }
 
   protected onRefresh(): void {

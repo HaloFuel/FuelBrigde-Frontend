@@ -1,10 +1,16 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, forkJoin, map, switchMap } from 'rxjs';
+import { Observable, forkJoin, map, of, switchMap } from 'rxjs';
 import { BaseApi } from '../../shared/infrastructure/base-api';
 import { Notification } from '../domain/model/notification.entity';
 import { NotificationApiEndpoint } from './notification-api-endpoint';
 
+/**
+ * @summary API gateway para el bounded context Notification.
+ * @remarks Agrega NotificationApiEndpoint, exponiendo operaciones de
+ * notificaciones al application layer.
+ * @author FuelBridge Platform
+ */
 @Injectable({ providedIn: 'root' })
 export class NotificationApi extends BaseApi {
   private readonly _notificationEndpoint: NotificationApiEndpoint;
@@ -15,50 +21,34 @@ export class NotificationApi extends BaseApi {
   }
 
   getNotificationsByUser(userId: string): Observable<Notification[]> {
-    return this._notificationEndpoint.getNotificationsByUser(userId);
+    return this._notificationEndpoint.getByUser(userId);
   }
 
   getUnreadNotificationsByUser(userId: string): Observable<Notification[]> {
-    return this._notificationEndpoint.getUnreadNotificationsByUser(userId);
-  }
-
-  getNotificationsByOrder(orderId: string): Observable<Notification[]> {
-    return this._notificationEndpoint.getNotificationsByOrder(orderId);
+    return this._notificationEndpoint.getUnreadByUser(userId);
   }
 
   getNotificationById(notificationId: string): Observable<Notification> {
     return this._notificationEndpoint.getById(notificationId);
   }
 
-  createNotification(
-    request: Pick<Notification, 'userId' | 'orderId' | 'type' | 'message'>,
-  ): Observable<Notification> {
-    return this._notificationEndpoint.createNotification(request);
-  }
-
   markAsRead(notificationId: string): Observable<Notification> {
-    return this._notificationEndpoint.updateReadState(notificationId, { isRead: true });
+    return this._notificationEndpoint.markAsRead(notificationId);
   }
 
-  markAsUnread(notificationId: string): Observable<Notification> {
-    return this._notificationEndpoint.updateReadState(notificationId, { isRead: false });
-  }
-
+  /**
+   * El backend no tiene una acción "marcar todas como leídas": se llama
+   * mark-as-read por cada notificación no leída, una por una.
+   */
   markAllAsReadForUser(userId: string): Observable<Notification[]> {
-    return this._notificationEndpoint.getUnreadNotificationsByUser(userId).pipe(
+    return this._notificationEndpoint.getUnreadByUser(userId).pipe(
       switchMap((unread) => {
         if (unread.length === 0) {
-          return forkJoin([] as Observable<Notification>[]).pipe(map(() => [] as Notification[]));
+          return of([] as Notification[]);
         }
-        const updates = unread.map((n) =>
-          this._notificationEndpoint.updateReadState(n.id, { isRead: true }),
-        );
+        const updates = unread.map((n) => this._notificationEndpoint.markAsRead(n.id));
         return forkJoin(updates);
       }),
     );
-  }
-
-  deleteNotification(notificationId: string): Observable<void> {
-    return this._notificationEndpoint.delete(notificationId);
   }
 }

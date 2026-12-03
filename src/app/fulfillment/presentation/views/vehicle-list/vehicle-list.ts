@@ -9,6 +9,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { RouterModule } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { FulfillmentStore } from '../../../application/fulfillment.store';
+import { IamStore } from '../../../../iam/application/iam.store';
 
 /**
  * @summary Vista de lista de vehículos.
@@ -34,9 +35,7 @@ import { FulfillmentStore } from '../../../application/fulfillment.store';
 })
 export class VehicleList implements OnInit {
   protected readonly store = inject(FulfillmentStore);
-
-  // TODO: Reemplazar con providerId real de IAM cuando se implemente
-  private readonly TEMP_PROVIDER_ID = '1';
+  private readonly iam = inject(IamStore);
 
   protected readonly displayedColumns: string[] = [
     'licensePlate',
@@ -48,19 +47,19 @@ export class VehicleList implements OnInit {
   ];
 
   ngOnInit(): void {
-    this.store.loadVehiclesByProvider(this.TEMP_PROVIDER_ID);
+    this.store.loadVehiclesByProvider(this.iam.providerId() ?? '');
   }
 
   protected onRefresh(): void {
-    this.store.loadVehiclesByProvider(this.TEMP_PROVIDER_ID);
+    this.store.loadVehiclesByProvider(this.iam.providerId() ?? '');
   }
 
   protected onShowAvailable(): void {
-    this.store.loadAvailableVehicles(this.TEMP_PROVIDER_ID);
+    this.store.loadAvailableVehicles(this.iam.providerId() ?? '');
   }
 
   protected onShowAll(): void {
-    this.store.loadVehiclesByProvider(this.TEMP_PROVIDER_ID);
+    this.store.loadVehiclesByProvider(this.iam.providerId() ?? '');
   }
 
   protected onDelete(vehicleId: string): void {

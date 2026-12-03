@@ -1,14 +1,16 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Observable, catchError, map, throwError } from 'rxjs';
+import { Observable, catchError, map, switchMap, throwError } from 'rxjs';
 import { BaseApi } from '../../shared/infrastructure/base-api';
 import { environment } from '../../../environments/environment';
 import { AuthenticatedUser, SignUpPayload } from '../domain/model/session.entity';
-import { SignInResource, SignUpResource } from './iam-response';
+import { SignInResource, SignUpResource, UserResource } from './iam-response';
 import { IamAssembler } from './iam-assembler';
 
 const signInUrl = `${environment.serverBasePath}${environment.iamSignInEndpointPath}`;
 const signUpUrl = `${environment.serverBasePath}${environment.iamSignUpEndpointPath}`;
+const signOutUrl = `${environment.serverBasePath}${environment.iamSignOutEndpointPath}`;
+const usersUrl = `${environment.serverBasePath}${environment.iamUsersEndpointPath}`;
 
 function toFriendlyError(operation: string) {
   return (error: HttpErrorResponse): Observable<never> => {
@@ -44,9 +46,20 @@ export class IamApi extends BaseApi {
     super();
   }
 
+  /**
+   * Inicia sesión y, con el token recibido, consulta GET /users/{id} para obtener
+   * los roles y la empresa del usuario. El token se envía explícitamente porque
+   * todavía no está guardado cuando el interceptor procesa esta segunda petición.
+   */
   signIn(username: string, password: string): Observable<AuthenticatedUser> {
     return this.http.post<SignInResource>(signInUrl, { username, password }).pipe(
-      map((resource) => this.assembler.toAuthenticatedUserFromResource(resource)),
+      switchMap((signIn) =>
+        this.http
+          .get<UserResource>(`${usersUrl}/${signIn.id}`, {
+            headers: { Authorization: `Bearer ${signIn.token}` },
+          })
+          .pipe(map((user) => this.assembler.toAuthenticatedUserFromResources(signIn, user))),
+      ),
       catchError(toFriendlyError('Sign-in failed')),
     );
   }
@@ -55,5 +68,10 @@ export class IamApi extends BaseApi {
     return this.http
       .post<SignUpResource>(signUpUrl, payload)
       .pipe(catchError(toFriendlyError('Sign-up failed')));
+  }
+
+  /** Revoca el JWT actual en el backend (el interceptor agrega el header Authorization). */
+  signOut(): Observable<void> {
+    return this.http.post<void>(signOutUrl, {}).pipe(catchError(toFriendlyError('Sign-out failed')));
   }
 }

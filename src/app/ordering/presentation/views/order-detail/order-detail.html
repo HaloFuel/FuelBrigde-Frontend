@@ -53,10 +53,12 @@
           <label>{{ 'order-detail.address' | translate }}</label>
           <span>{{ o.deliveryAddress }}</span>
         </div>
-        <div class="item">
-          <label>{{ 'order-detail.created-at' | translate }}</label>
-          <span>{{ o.createdAt | date:'medium' }}</span>
-        </div>
+        @if (o.createdAt) {
+          <div class="item">
+            <label>{{ 'order-detail.created-at' | translate }}</label>
+            <span>{{ o.createdAt | date:'medium' }}</span>
+          </div>
+        }
         @if (o.dispatchedAt) {
           <div class="item">
             <label>{{ 'order-detail.dispatched-at' | translate }}</label>
@@ -78,22 +80,22 @@
       </div>
 
       <div class="actions">
-        @if (o.status === 'CREATED') {
-          <button mat-raised-button color="primary" (click)="dispatch(o)">
-            <mat-icon>local_shipping</mat-icon>
-            {{ 'order-detail.dispatch' | translate }}
+        @if (o.status === 'PENDING') {
+          <button
+            mat-raised-button
+            color="primary"
+            [disabled]="store.loading()"
+            (click)="confirmOrder(o)">
+            <mat-icon>check_circle</mat-icon>
+            {{ 'order-detail.confirm' | translate }}
           </button>
-        }
-        @if (o.status === 'DISPATCHED') {
-          <button mat-raised-button color="primary" (click)="confirmDelivery(o)">
-            <mat-icon>done_all</mat-icon>
-            {{ 'order-detail.confirm-delivery' | translate }}
-          </button>
-        }
-        @if (o.status === 'DELIVERED') {
-          <button mat-raised-button color="accent" (click)="closeOrder(o)">
-            <mat-icon>archive</mat-icon>
-            {{ 'order-detail.close' | translate }}
+          <button
+            mat-raised-button
+            color="warn"
+            [disabled]="store.loading()"
+            (click)="cancelOrder(o)">
+            <mat-icon>cancel</mat-icon>
+            {{ 'order-detail.cancel' | translate }}
           </button>
         }
       </div>

@@ -1,25 +1,46 @@
-import { BaseResource, BaseResponse } from '../../shared/infrastructure/base-response';
-
 /**
- * @summary Resource DTO para solicitudes de combustible.
- * @remarks Define la estructura de respuesta del backend para Requests.
+ * @summary Resource DTO real de solicitudes de combustible (Ordering service).
+ * @remarks Forma exacta de FuelRequestResource en el backend:
+ * record FuelRequestResource(Long id, Long buyerCompanyId, Long providerId, Long equipmentId,
+ * Long fuelProductId, String fuelType, String productName, Double quantity, String unit,
+ * Double unitPrice, String deliveryAddress, LocalDate deliveryDate, RequestStatus status,
+ * String source, String rejectionReason, Date createdAt, Date updatedAt).
  * @author FuelBridge Platform
  */
-export interface RequestResource extends BaseResource {
-  id: string;
-  clientId: string;
-  providerId: string;
-  productId: string;
+export interface RequestResource {
+  id: number;
+  buyerCompanyId: number;
+  providerId: number;
+  equipmentId: number | null;
+  fuelProductId: number;
+  fuelType: string;
+  productName: string;
   quantity: number;
   unit: string;
-  desiredDeliveryDate: string;
+  unitPrice: number;
   deliveryAddress: string;
+  deliveryDate: string;
   status: string;
+  source: string;
   rejectionReason: string | null;
   createdAt: string;
   updatedAt: string;
 }
 
-export interface RequestsResponse extends BaseResponse {
-  requests: RequestResource[];
+/**
+ * @summary Cuerpo de la petición POST /fuel-requests.
+ * @remarks El backend completa productName, fuelType y unitPrice a partir del
+ * producto indicado; no hay que enviarlos desde el formulario.
+ * @author FuelBridge Platform
+ */
+export interface CreateFuelRequestBody {
+  buyerCompanyId: number;
+  providerId: number;
+  fuelProductId: number;
+  equipmentId?: number;
+  quantity: number;
+  unit: string;
+  deliveryAddress: string;
+  deliveryDate: string;
+  source?: string;
 }

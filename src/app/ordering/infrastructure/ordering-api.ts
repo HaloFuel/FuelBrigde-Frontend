@@ -7,24 +7,31 @@ import { Order } from '../domain/model/order.entity';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
-// Opcional: Eliminar la herencia de BaseApi si es redundante
 @Injectable({ providedIn: 'root' })
 export class OrderingApi extends BaseApi {
   private readonly requestsEndpoint: RequestsApiEndpoint;
   private readonly ordersEndpoint: OrdersApiEndpoint;
-// Angular inyecta las instancias
+
   constructor(http: HttpClient) {
     super();
     this.requestsEndpoint = new RequestsApiEndpoint(http);
     this.ordersEndpoint = new OrdersApiEndpoint(http);
   }
 
-  getRequests(): Observable<Request[]> {
-    return this.requestsEndpoint.getAll();
+  getRequestsByBuyerCompany(buyerCompanyId: string): Observable<Request[]> {
+    return this.requestsEndpoint.getByBuyerCompany(buyerCompanyId);
   }
 
-  getOrders(): Observable<Order[]> {
-    return this.ordersEndpoint.getAll();
+  getRequestsByProvider(providerId: string): Observable<Request[]> {
+    return this.requestsEndpoint.getByProvider(providerId);
+  }
+
+  getOrdersByCompany(companyId: string): Observable<Order[]> {
+    return this.ordersEndpoint.getByCompany(companyId);
+  }
+
+  getOrdersByProvider(providerId: string): Observable<Order[]> {
+    return this.ordersEndpoint.getByProvider(providerId);
   }
 
   getRequestById(id: string): Observable<Request> {
@@ -39,24 +46,19 @@ export class OrderingApi extends BaseApi {
     return this.requestsEndpoint.create(request);
   }
 
-  createOrder(order: Order): Observable<Order> {
-    return this.ordersEndpoint.create(order);
+  acceptRequest(id: string): Observable<Order> {
+    return this.requestsEndpoint.accept(id);
   }
 
-  updateRequest(request: Request): Observable<Request> {
-    return this.requestsEndpoint.update(request, request.id);
+  rejectRequest(id: string, reason: string): Observable<Request> {
+    return this.requestsEndpoint.reject(id, reason);
   }
 
-  updateOrder(order: Order): Observable<Order> {
-    return this.ordersEndpoint.update(order, order.id);
+  confirmOrder(id: string): Observable<Order> {
+    return this.ordersEndpoint.confirm(id);
   }
 
-  deleteRequest(id: string): Observable<void> {
-    return this.requestsEndpoint.delete(id);
+  cancelOrder(id: string): Observable<Order> {
+    return this.ordersEndpoint.cancel(id);
   }
-
-  deleteOrder(id: string): Observable<void> {
-    return this.ordersEndpoint.delete(id);
-  }
-
 }

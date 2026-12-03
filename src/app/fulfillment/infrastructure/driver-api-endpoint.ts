@@ -1,57 +1,73 @@
 import { HttpClient } from '@angular/common/http';
-import { Observable, catchError, map } from 'rxjs';
-import { BaseApiEndpoint } from '../../shared/infrastructure/base-api-endpoint';
+import { catchError, map, Observable } from 'rxjs';
+import { ErrorHandlingEnabledBaseType } from '../../shared/infrastructure/error-handling-enabled-base-type';
 import { environment } from '../../../environments/environment';
-import { Driver } from '../domain/model/driver.entity';
-import { DriverResource, DriversResponse } from './driver-response';
+import { CreateDriverPayload, Driver, UpdateDriverPayload } from '../domain/model/driver.entity';
+import { DriverResource } from './driver-response';
 import { DriverAssembler } from './driver-assembler';
 
-const driversEndpointUrl = `${environment.serverBasePath}${environment.fulfillmentDriversEndpointPath}`;
+const driversUrl = `${environment.serverBasePath}${environment.fulfillmentDriversEndpointPath}`;
 
-export class DriverApiEndpoint extends BaseApiEndpoint<
-  Driver,
-  DriverResource,
-  DriversResponse,
-  DriverAssembler
-> {
-  constructor(http: HttpClient) {
-    super(http, driversEndpointUrl, new DriverAssembler());
+/**
+ * @summary Endpoint API para gestión de conductores (drivers).
+ * @remarks No extiende BaseApiEndpoint: el backend edita con PUT (reemplaza
+ * el recurso completo), providerId es un query param obligatorio en el
+ * listado y no soporta filtro por status.
+ * @author FuelBridge Platform
+ */
+export class DriverApiEndpoint extends ErrorHandlingEnabledBaseType {
+  private readonly assembler = new DriverAssembler();
+
+  constructor(private readonly http: HttpClient) {
+    super();
   }
 
   getDriversByProvider(providerId: string): Observable<Driver[]> {
-    return this.http.get<DriverResource[]>(`${this.endpointUrl}?providerId=${providerId}`).pipe(
-      map((response) => response.map((r) => this.assembler.toEntityFromResource(r))),
+    return this.http.get<DriverResource[]>(`${driversUrl}?providerId=${Number(providerId)}`).pipe(
+      map((resources) => this.assembler.toEntitiesFromResources(resources)),
       catchError(this.handleError(`Failed to fetch drivers for provider ${providerId}`)),
     );
   }
 
+  /**
+   * El backend no soporta filtro por status: se obtienen todos los
+   * conductores del proveedor y se filtran en el cliente.
+   */
   getAvailableDrivers(providerId: string): Observable<Driver[]> {
-    return this.http
-      .get<DriverResource[]>(`${this.endpointUrl}?providerId=${providerId}&status=AVAILABLE`)
-      .pipe(
-        map((response) => response.map((r) => this.assembler.toEntityFromResource(r))),
-        catchError(this.handleError('Failed to fetch available drivers')),
-      );
+    return this.getDriversByProvider(providerId).pipe(
+      map((drivers) => drivers.filter((d) => d.status === 'AVAILABLE')),
+    );
   }
 
-  registerDriver(request: Omit<Driver, 'id' | 'createdAt'>): Observable<Driver> {
-    return this.http.post<DriverResource>(this.endpointUrl, request).pipe(
+  getById(driverId: string): Observable<Driver> {
+    return this.http.get<DriverResource>(`${driversUrl}/${driverId}`).pipe(
+      map((resource) => this.assembler.toEntityFromResource(resource)),
+      catchError(this.handleError(`Failed to fetch driver with id ${driverId}`)),
+    );
+  }
+
+  registerDriver(payload: CreateDriverPayload): Observable<Driver> {
+    const body = this.assembler.toCreateBodyFromPayload(payload);
+    return this.http.post<DriverResource>(driversUrl, body).pipe(
       map((resource) => this.assembler.toEntityFromResource(resource)),
       catchError(this.handleError('Failed to register driver')),
     );
   }
 
-  updateDriverStatus(driverId: string, request: Pick<Driver, 'status'>): Observable<Driver> {
-    return this.http.patch<DriverResource>(`${this.endpointUrl}/${driverId}`, request).pipe(
+  /**
+   * El backend edita con PUT (reemplaza el conductor completo); no admite PATCH.
+   */
+  updateDriver(driverId: string, payload: UpdateDriverPayload): Observable<Driver> {
+    const body = this.assembler.toUpdateBodyFromPayload(payload);
+    return this.http.put<DriverResource>(`${driversUrl}/${driverId}`, body).pipe(
       map((resource) => this.assembler.toEntityFromResource(resource)),
-      catchError(this.handleError(`Failed to update driver status ${driverId}`)),
+      catchError(this.handleError(`Failed to update driver ${driverId}`)),
     );
   }
 
-  updateDriver(driverId: string, request: Partial<Omit<Driver, 'id' | 'providerId' | 'createdAt'>>): Observable<Driver> {
-    return this.http.patch<DriverResource>(`${this.endpointUrl}/${driverId}`, request).pipe(
-      map((resource) => this.assembler.toEntityFromResource(resource)),
-      catchError(this.handleError(`Failed to update driver ${driverId}`)),
+  delete(driverId: string): Observable<void> {
+    return this.http.delete<void>(`${driversUrl}/${driverId}`).pipe(
+      catchError(this.handleError(`Failed to delete driver with id ${driverId}`)),
     );
   }
 }

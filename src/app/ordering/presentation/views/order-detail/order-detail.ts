@@ -12,6 +12,13 @@ import { MatError } from '@angular/material/input';
 import { MatTooltip } from '@angular/material/tooltip';
 import { DatePipe, DecimalPipe } from '@angular/common';
 
+/**
+ * OrderDetail - Order Detail View (US-06)
+ *
+ * Displays the complete information of a fuel order identified by route param.
+ * Allows the provider to dispatch, confirm delivery and close an order
+ * by updating its status through the OrderingStore.
+ */
 @Component({
   selector: 'app-order-detail',
   imports: [
@@ -43,6 +50,7 @@ export class OrderDetail {
   constructor() {
     this.route.params.subscribe(params => {
       this.orderId = params['id'] ?? null;
+
       if (this.orderId) {
         this.order = this.store.getOrderById(this.orderId);
       }
@@ -53,30 +61,30 @@ export class OrderDetail {
     this.router.navigate(['/ordering/order-list']).then();
   }
 
-  dispatch(order: Order) {
-    const now = new Date().toISOString();
-    order.status = 'DISPATCHED';
-    order.dispatchedAt = now;
-    order.updatedAt = now;
-    this.store.updateOrder(order);
+  /**
+   * Confirma un pedido PENDING (POST /fuel-orders/{id}/confirm). El despacho
+   * ya no se hace desde Ordering: se hace creando una entrega en Fulfillment.
+   */
+  confirmOrder(order: Order) {
+    if (order.status !== 'PENDING' || this.store.loading()) {
+      return;
+    }
+    this.store.confirmOrder(order.id);
   }
 
-  confirmDelivery(order: Order) {
-    const now = new Date().toISOString();
-    order.status = 'DELIVERED';
-    order.deliveredAt = now;
-    order.updatedAt = now;
-    this.store.updateOrder(order);
+  /**
+   * Cancela un pedido (POST /fuel-orders/{id}/cancel).
+   */
+  cancelOrder(order: Order) {
+    if (this.store.loading()) {
+      return;
+    }
+    this.store.cancelOrder(order.id);
   }
 
-  closeOrder(order: Order) {
-    const now = new Date().toISOString();
-    order.status = 'CLOSED';
-    order.closedAt = now;
-    order.updatedAt = now;
-    this.store.updateOrder(order);
-  }
-
+  /**
+   * Returns the CSS class associated with the order status.
+   */
   statusClass(status: string): string {
     return status.toLowerCase();
   }

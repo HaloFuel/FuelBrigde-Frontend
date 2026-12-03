@@ -47,19 +47,24 @@ import { DecimalPipe } from '@angular/common';
 })
 export class OrderList implements AfterViewChecked {
 
-  ngAfterViewChecked(): void {
-    if (this.dataSource().paginator !== this.paginator) {
-      this.dataSource().paginator = this.paginator;
-    }
-    if (this.dataSource().sort !== this.sort) {
-      this.dataSource().sort = this.sort;
-    }
-  }
-
   readonly store = inject(OrderingStore);
   protected router = inject(Router);
 
-  displayedColumns: string[] = ['id', 'requestId', 'quantity', 'totalAmount', 'status', 'actions'];
+  /**
+   * Sprint 1 - US-12
+   * Gets the dispatched orders count from OrderingStore.
+   * Keeps the order counter logic centralized.
+   */
+  readonly dispatchedCount = this.store.dispatchedOrderCount;
+
+  displayedColumns: string[] = [
+    'id',
+    'requestId',
+    'quantity',
+    'totalAmount',
+    'status',
+    'actions'
+  ];
 
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
@@ -71,12 +76,23 @@ export class OrderList implements AfterViewChecked {
     return source;
   });
 
+  ngAfterViewChecked(): void {
+    if (this.dataSource().paginator !== this.paginator) {
+      this.dataSource().paginator = this.paginator;
+    }
+
+    if (this.dataSource().sort !== this.sort) {
+      this.dataSource().sort = this.sort;
+    }
+  }
+
   viewOrder(id: string) {
     this.router.navigate(['/ordering/order-detail', id]).then();
   }
 
   deleteOrder(id: string) {
-    this.store.deleteOrder(id);
+    // El backend no borra pedidos; esta acción cancela el pedido (POST /fuel-orders/{id}/cancel).
+    this.store.cancelOrder(id);
   }
 
   shortId(id: string): string {

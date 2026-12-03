@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -12,6 +12,15 @@ import { RouterModule } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { NotificationStore } from '../../../application/notification.store';
 import { Notification } from '../../../domain/model/notification.entity';
+import { IamStore } from '../../../../iam/application/iam.store';
+
+/**
+ * NotificationList - Notification List View (US-26 / US-27)
+ *
+ * Displays all notifications for the current user, supporting
+ * filtering by unread status and individual or bulk read/unread actions.
+ * Notifications are categorized by type: order, payment or delivery events.
+ */
 
 @Component({
   selector: 'app-notification-list',
@@ -34,60 +43,47 @@ import { Notification } from '../../../domain/model/notification.entity';
 })
 export class NotificationList implements OnInit {
   protected readonly store = inject(NotificationStore);
+  private readonly iam = inject(IamStore);
 
-  // TODO: Reemplazar con userId real de IAM cuando se implemente
-  private readonly TEMP_USER_ID = 'u1';
+  protected readonly filterMode = signal<'all' | 'unread'>('all');
+  protected readonly visibleNotifications = computed(() =>
+    this.filterMode() === 'unread'
+      ? this.store.unreadNotifications()
+      : this.store.notificationList(),
+  );
 
-  protected filterMode: 'all' | 'unread' = 'all';
+  private get userId(): string {
+    return this.iam.session()?.id ?? '';
+  }
 
   ngOnInit(): void {
-    this.store.loadNotificationsByUser(this.TEMP_USER_ID);
+    this.store.loadNotificationsByUser(this.userId);
   }
 
   protected onShowAll(): void {
-    this.filterMode = 'all';
-    this.store.loadNotificationsByUser(this.TEMP_USER_ID);
+    this.filterMode.set('all');
   }
 
   protected onShowUnread(): void {
-    this.filterMode = 'unread';
-    this.store.loadUnreadNotificationsByUser(this.TEMP_USER_ID);
+    this.filterMode.set('unread');
   }
 
   protected onRefresh(): void {
-    if (this.filterMode === 'unread') {
-      this.store.loadUnreadNotificationsByUser(this.TEMP_USER_ID);
-    } else {
-      this.store.loadNotificationsByUser(this.TEMP_USER_ID);
-    }
+    this.store.loadNotificationsByUser(this.userId);
   }
 
+  /**
+   * El backend no admite marcar como no leída: solo se puede marcar como
+   * leída una notificación pendiente.
+   */
   protected onMarkAsRead(notification: Notification): void {
     if (!notification.isRead) {
       this.store.markAsRead(notification.id);
     }
   }
 
-  protected onMarkAsUnread(notification: Notification): void {
-    if (notification.isRead) {
-      this.store.markAsUnread(notification.id);
-    }
-  }
-
-  protected onToggleRead(notification: Notification): void {
-    if (notification.isRead) {
-      this.store.markAsUnread(notification.id);
-    } else {
-      this.store.markAsRead(notification.id);
-    }
-  }
-
   protected onMarkAllAsRead(): void {
-    this.store.markAllAsRead(this.TEMP_USER_ID);
-  }
-
-  protected onDelete(notificationId: string): void {
-    this.store.deleteNotification(notificationId);
+    this.store.markAllAsRead(this.userId);
   }
 
   /**

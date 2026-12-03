@@ -18,6 +18,16 @@ export abstract class ErrorHandlingEnabledBaseType {
     return (error: HttpErrorResponse): Observable<never> => {
       let errorMessage = operation;
 
+      // El backend real devuelve un ErrorResource (code, message, details)
+      // en el cuerpo de 400/404/409/500; ese motivo es más útil que el
+      // mensaje genérico y hay que mostrarlo (p. ej. conflictos de la Saga
+      // de Fulfillment al programar una entrega).
+      const backendReason = error.error?.details || error.error?.message;
+      if (typeof backendReason === 'string' && backendReason.trim()) {
+        console.error(`[FuelBridge API Error] ${operation}: ${backendReason}`, error);
+        return throwError(() => new Error(`${operation}: ${backendReason}`));
+      }
+
       if (error.status === 400) {
         errorMessage = `${operation}: Invalid request data`;
       } else if (error.status === 401) {

@@ -1,42 +1,57 @@
-import { BaseAssembler } from '../../shared/infrastructure/base-assembler';
-import { FuelProduct } from '../domain/model/fuel-product.entity';
-import { ProductResource, ProductsResponse } from './product-response';
+import { FuelProduct, CreateProductPayload, UpdateProductPayload } from '../domain/model/fuel-product.entity';
+import { CreateFuelProductBody, ProductResource, UpdateFuelProductBody } from './product-response';
 
 /**
  * @summary Assembler para transformar productos entre capas.
- * @remarks Convierte ProductResource ↔ FuelProduct entity.
+ * @remarks Traduce entre el recurso real del backend (FuelProductResource,
+ * con ids numéricos, fuelType y pricePerUnit) y la entidad de dominio
+ * FuelProduct de la pantalla (ids string, type y pricePerLiter).
+ * description no existe en el backend: queda vacía.
  * @author FuelBridge Platform
  */
-export class ProductAssembler
-  implements BaseAssembler<FuelProduct, ProductResource, ProductsResponse>
-{
-  toEntitiesFromResponse(response: ProductsResponse): FuelProduct[] {
-    return response.products.map((resource) => this.toEntityFromResource(resource));
-  }
+export class ProductAssembler {
 
   toEntityFromResource(resource: ProductResource): FuelProduct {
     return new FuelProduct({
-      id: resource.id,
+      id: String(resource.id),
       name: resource.name,
-      type: resource.type,
-      description: resource.description,
-      pricePerLiter: resource.pricePerLiter,
+      type: resource.fuelType,
+      description: '',
+      pricePerLiter: resource.pricePerUnit,
       unit: resource.unit,
-      isActive: resource.isActive,
-      createdAt: resource.createdAt,
+      isActive: resource.active,
+      createdAt: '',
+      availableStock: resource.availableStock,
+      capacity: resource.capacity,
     });
   }
 
-  toResourceFromEntity(entity: FuelProduct): ProductResource {
+  toEntitiesFromResources(resources: ProductResource[]): FuelProduct[] {
+    return resources.map(resource => this.toEntityFromResource(resource));
+  }
+
+  toCreateBodyFromPayload(payload: CreateProductPayload): CreateFuelProductBody {
     return {
-      id: entity.id,
-      name: entity.name,
-      type: entity.type,
-      description: entity.description,
-      pricePerLiter: entity.pricePerLiter,
-      unit: entity.unit,
-      isActive: entity.isActive,
-      createdAt: entity.createdAt,
-    } as ProductResource;
+      name: payload.name,
+      fuelType: payload.type,
+      pricePerUnit: payload.pricePerLiter,
+      unit: payload.unit,
+      availableStock: payload.availableStock,
+      capacity: payload.capacity,
+      providerId: Number(payload.providerId),
+      active: true,
+    };
+  }
+
+  toUpdateBodyFromPayload(payload: UpdateProductPayload): UpdateFuelProductBody {
+    return {
+      name: payload.name,
+      fuelType: payload.type,
+      pricePerUnit: payload.pricePerLiter,
+      unit: payload.unit,
+      availableStock: payload.availableStock,
+      capacity: payload.capacity,
+      active: payload.isActive,
+    };
   }
 }

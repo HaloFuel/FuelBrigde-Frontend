@@ -3,13 +3,15 @@ import { retry } from 'rxjs';
 import { ReportingApi } from '../infrastructure/reporting-api';
 import { ClientPortfolio } from '../domain/model/client-portfolio.entity';
 import { FulfillmentMetrics } from '../domain/model/fulfillment-metrics.entity';
+import { SalesMetrics } from '../domain/model/sales-metrics.entity';
 import { SectorDistribution } from '../domain/model/sector-distribution.entity';
 
 /**
  * @summary Store de estado para el BC Reporting.
- * @remarks KPIs (revenue, totalClients, activeOrders, sectorDistribution)
- * se calculan en tiempo real desde _allClients para que siempre reflejen
- * los datos reales del db.json. El filtro por sector es client-side.
+ * @remarks totalRevenue y revenueGrowthRate vienen de la analítica real del
+ * proveedor (GET /analytics/providers/{id}). totalClients, totalActiveOrders
+ * y sectorDistribution se calculan desde la cartera de clientes real
+ * (_allClients), construida agrupando pedidos reales por empresa.
  * @author FuelBridge Platform
  */
 @Injectable({ providedIn: 'root' })
@@ -18,6 +20,8 @@ export class ReportingStore {
   private readonly _allClients = signal<ClientPortfolio[]>([]);       // todos, sin filtro
   private readonly _clientList = signal<ClientPortfolio[]>([]);       // con filtro aplicado
   private readonly _fulfillmentMetrics = signal<FulfillmentMetrics | null>(null);
+  private readonly _providerAnalytics = signal<SalesMetrics | null>(null);
+  private readonly _currentProviderId = signal<string>('');
   private readonly _isLoading = signal<boolean>(false);
   private readonly _error = signal<string>('');
   private readonly _successMsg = signal<string>('');
@@ -25,40 +29,33 @@ export class ReportingStore {
   // ── Public Readonly Signals ──────────────────────────────────────────────
   public readonly clientList = this._clientList.asReadonly();
   public readonly fulfillmentMetrics = this._fulfillmentMetrics.asReadonly();
+  public readonly providerAnalytics = this._providerAnalytics.asReadonly();
   public readonly isLoading = this._isLoading.asReadonly();
   public readonly error = this._error.asReadonly();
   public readonly successMsg = this._successMsg.asReadonly();
 
-  // ── Computed from real client data ───────────────────────────────────────
+  // ── Computed ──────────────────────────────────────────────────────────────
 
-  /** Suma de totalCost de todos los clientes */
-  public readonly totalRevenue = computed(() =>
-    this._allClients().reduce((sum, c) => sum + (c.totalCost ?? 0), 0)
-  );
+  /** Ingresos reales del proveedor (pagos COMPLETED), desde /analytics */
+  public readonly totalRevenue = computed(() => this._providerAnalytics()?.totalRevenue ?? 0);
 
-  /** Número real de clientes en db */
-  public readonly totalClients = computed(() =>
-    this._allClients().length
-  );
+  /** Número real de clientes de la cartera */
+  public readonly totalClients = computed(() => this._allClients().length);
 
-  /** Suma de activeOrders de todos los clientes */
+  /** Suma de órdenes activas de todos los clientes de la cartera */
   public readonly totalActiveOrders = computed(() =>
     this._allClients().reduce((sum, c) => sum + (c.activeOrders ?? 0), 0)
   );
 
-  /** Tasa de crecimiento fija (dato externo, no calculable desde clientes) */
-  public readonly revenueGrowthRate = computed(() => 12.4);
-
-  /** salesMetrics-compatible para vistas que lo usan */
-  public readonly salesMetrics = computed(() => {
-    const clients = this._allClients();
-    if (clients.length === 0) return null;
-    return {
-      totalRevenue: this.totalRevenue(),
-      totalClients: this.totalClients(),
-      activeOrders: this.totalActiveOrders(),
-      revenueGrowthRate: this.revenueGrowthRate(),
-    };
+  /** % de crecimiento entre los dos últimos meses de monthlyRevenue */
+  public readonly revenueGrowthRate = computed(() => {
+    const months = this._providerAnalytics()?.monthlyRevenue ?? [];
+    if (months.length < 2) return 0;
+    const sorted = [...months].sort((a, b) => a.monthIndex - b.monthIndex);
+    const previous = sorted[sorted.length - 2].amount;
+    const latest = sorted[sorted.length - 1].amount;
+    if (previous === 0) return 0;
+    return Math.round(((latest - previous) / previous) * 1000) / 10;
   });
 
   public readonly avgFulfillmentRate = computed(() =>
@@ -73,6 +70,7 @@ export class ReportingStore {
     const clients = this._allClients();
     if (clients.length === 0) return [];
 
+    const providerId = this._currentProviderId();
     const totalCost = clients.reduce((sum, c) => sum + (c.totalCost ?? 0), 0);
     const grouped = new Map<string, { volume: number; cost: number }>();
 
@@ -88,7 +86,7 @@ export class ReportingStore {
       .sort((a, b) => b[1].cost - a[1].cost)
       .map(([sector, data], index) => new SectorDistribution({
         id: `computed-${index}`,
-        providerId: '1',
+        providerId,
         sector,
         volumePercentage: totalCost > 0 ? Math.round((data.cost / totalCost) * 100) : 0,
         totalVolume: data.volume,
@@ -106,12 +104,13 @@ export class ReportingStore {
   // ── Client Portfolio Operations ──────────────────────────────────────────
 
   /**
-   * Carga todos los clientes. Guarda en _allClients (para KPIs)
-   * y en _clientList (para la tabla, sin filtro).
+   * Carga la cartera de clientes real (pedidos del proveedor agrupados por
+   * empresa). Guarda en _allClients (para KPIs) y en _clientList (tabla).
    */
   loadClientPortfolio(providerId: string): void {
     this._isLoading.set(true);
     this._error.set('');
+    this._currentProviderId.set(providerId);
 
     this.api
       .getClientPortfolio(providerId)
@@ -142,14 +141,35 @@ export class ReportingStore {
     }
   }
 
-  // ── Metrics Operations ───────────────────────────────────────────────────
+  // ── Analytics Operations ─────────────────────────────────────────────────
 
-  loadFulfillmentMetrics(providerId: string, period: string): void {
+  loadProviderAnalytics(providerId: string): void {
     this._isLoading.set(true);
     this._error.set('');
 
     this.api
-      .getFulfillmentMetrics(providerId, period)
+      .getProviderAnalytics(providerId)
+      .pipe(retry(2))
+      .subscribe({
+        next: (analytics) => {
+          this._providerAnalytics.set(analytics);
+          this._isLoading.set(false);
+        },
+        error: (err) => {
+          this._error.set(err.message || 'Failed to load provider analytics');
+          this._isLoading.set(false);
+        },
+      });
+  }
+
+  // ── Fulfillment Metrics Operations ───────────────────────────────────────
+
+  loadFulfillmentMetrics(providerId: string): void {
+    this._isLoading.set(true);
+    this._error.set('');
+
+    this.api
+      .getFulfillmentMetrics(providerId)
       .pipe(retry(2))
       .subscribe({
         next: (metrics) => {
@@ -161,13 +181,6 @@ export class ReportingStore {
           this._isLoading.set(false);
         },
       });
-  }
-
-  // kept for API compatibility — now a no-op since we compute from clients
-  loadSalesMetrics(_providerId: string, _period: string): void {}
-  loadSectorDistribution(_providerId: string, _period: string): void {}
-  loadAllMetrics(providerId: string, period: string): void {
-    this.loadFulfillmentMetrics(providerId, period);
   }
 
   // ── Utility ──────────────────────────────────────────────────────────────

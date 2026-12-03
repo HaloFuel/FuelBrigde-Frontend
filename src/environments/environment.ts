@@ -1,19 +1,23 @@
 export const environment = {
   production: true,
 
-  // Base API URL
-  serverBasePath: 'https://fuelbrigde-backend-production.up.railway.app/api/v1',
+  // Base API URL: URL pública del API Gateway en Azure Container Apps.
+  // PENDIENTE: reemplazar por la URL real del gateway cuando termine el despliegue en Azure.
+  serverBasePath: 'https://ca-fuelbridge-gateway-dev.redbeach-0077ee2f.eastus2.azurecontainerapps.io/api/v1',
   // IAM (Identity and Access Management)
   iamSignInEndpointPath: '/authentication/sign-in',
   iamSignUpEndpointPath: '/authentication/sign-up',
-  iamRecoverPasswordEndpointPath: '/auth/recover-password',
+  iamSignOutEndpointPath: '/authentication/sign-out',
+  iamRecoverPasswordEndpointPath: '/authentication/forgot-password',
+  iamUsersEndpointPath: '/users',
+  iamBuyerCompaniesEndpointPath: '/buyer-companies',
   // Inventory (Productos e Inventario)
-  inventoryEndpointPath: '/inventory',
+  inventoryEndpointPath: '/fuel-products',
   inventoryProductsEndpointPath: '/inventory',
   inventoryStockEndpointPath: '/inventory',
   // Ordering (Solicitudes y Órdenes)
-  orderingRequestsEndpointPath: '/requests',
-  orderingOrdersEndpointPath: '/orders',
+  orderingRequestsEndpointPath: '/fuel-requests',
+  orderingOrdersEndpointPath: '/fuel-orders',
   // Fulfillment (Logística y Despacho)
   fulfillmentVehiclesEndpointPath: '/vehicles',
   fulfillmentDriversEndpointPath: '/drivers',
@@ -23,11 +27,6 @@ export const environment = {
   paymentPaymentsEndpointPath: '/payment/payments',
   // Notification (Notificaciones)
   notificationEndpointPath: '/notifications',
-  // Reporting (Reportes y Analytics)
-  reportingReportsEndpointPath: '/reporting/reports',
-  reportingKpisEndpointPath: '/reporting/kpis',
-  reportingSalesEndpointPath: '/reporting/sales',
-  reportingConsumptionEndpointPath: '/reporting/consumption',
-  reportingMonthlyRevenueEndpointPath: '/monthly-revenue',  // ← agregar esto
-
+  // Reporting (Analytics)
+  reportingAnalyticsEndpointPath: '/analytics',
 };

@@ -12,9 +12,9 @@ export class Vehicle implements BaseEntity {
   licensePlate: string;
   model: string;
   brand: string;
-  capacity: number; // Capacidad en litros
+  capacity: number; // Capacidad en litros o galones, según unit
   unit: string; // LITERS, GALLONS
-  status: string; // AVAILABLE, IN_ROUTE, MAINTENANCE, OUT_OF_SERVICE
+  status: string; // AVAILABLE, IN_ROUTE
   createdAt: string;
 
   constructor(params: {
@@ -38,4 +38,31 @@ export class Vehicle implements BaseEntity {
     this.status = params.status;
     this.createdAt = params.createdAt;
   }
+}
+
+/**
+ * El backend (POST /vehicles) recibe un VehicleResource completo; createdAt
+ * no existe en el recurso real, así que no se envía.
+ */
+export interface CreateVehiclePayload {
+  providerId: string;
+  licensePlate: string;
+  brand: string;
+  model: string;
+  capacity: number;
+  unit: string;
+  status: string;
+}
+
+/**
+ * El backend edita con PUT (reemplaza el vehículo completo), no con PATCH.
+ * providerId se omite para conservar el proveedor actual.
+ */
+export interface UpdateVehiclePayload {
+  licensePlate: string;
+  brand: string;
+  model: string;
+  capacity: number;
+  unit: string;
+  status: string;
 }

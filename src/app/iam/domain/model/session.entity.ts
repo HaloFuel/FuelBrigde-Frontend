@@ -23,12 +23,25 @@ export class AuthenticatedUser implements BaseEntity {
   username: string;
   token: string;
   roles: Role[];
+  /** Empresa compradora del usuario (IAM), o null si no tiene. */
+  companyId: string | null;
+  /** Empresa proveedora del usuario (IAM), o null si no tiene. */
+  providerId: string | null;
 
-  constructor(params: { id: string; username: string; token: string; roles: Role[] }) {
+  constructor(params: {
+    id: string;
+    username: string;
+    token: string;
+    roles: Role[];
+    companyId: string | null;
+    providerId: string | null;
+  }) {
     this.id = params.id;
     this.username = params.username;
     this.token = params.token;
     this.roles = params.roles;
+    this.companyId = params.companyId;
+    this.providerId = params.providerId;
   }
 
   hasRole(role: Role): boolean {

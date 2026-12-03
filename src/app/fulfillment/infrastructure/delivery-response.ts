@@ -1,22 +1,35 @@
-import { BaseResource, BaseResponse } from '../../shared/infrastructure/base-response';
-
 /**
  * @summary Resource DTO para entregas.
- * @remarks Define la estructura de respuesta del backend para entregas.
+ * @remarks Refleja el DeliveryResource real del backend (fuelbridge-fulfillment-service):
+ * ids numéricos, status es el enum DeliveryStatus (SCHEDULED, DISPATCHED,
+ * DELIVERED, FAILED) y dispatchedAt/deliveredAt son fechas-hora nulas hasta
+ * que ocurre cada paso de la Saga.
  * @author FuelBridge Platform
  */
-export interface DeliveryResource extends BaseResource {
-  id: string;
-  orderId: string;
-  vehicleId: string;
-  driverId: string;
+export interface DeliveryResource {
+  id: number;
+  orderId: number;
+  providerId: number;
+  driverId: number;
+  vehicleId: number;
   status: string;
   scheduledDate: string;
-  actualDeliveryDate: string | null;
-  notes: string;
-  createdAt: string;
+  dispatchedAt: string | null;
+  deliveredAt: string | null;
+  notes: string | null;
 }
 
-export interface DeliveriesResponse extends BaseResponse {
-  deliveries: DeliveryResource[];
+/** Cuerpo de POST /deliveries: programa la entrega y dispara la Saga completa. */
+export interface CreateDeliveryBody {
+  orderId: number;
+  providerId: number;
+  driverId: number;
+  vehicleId: number;
+  scheduledDate: string;
+  notes?: string;
+}
+
+/** Cuerpo de POST /deliveries/{id}/fail: el motivo se guarda en notes. */
+export interface FailDeliveryBody {
+  reason: string;
 }

@@ -12,6 +12,7 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslatePipe } from '@ngx-translate/core';
 import { InventoryStore } from '../../../application/inventory.store';
+import { IamStore } from '../../../../iam/application/iam.store';
 import {
   CreateProductPayload,
   UpdateProductPayload
@@ -44,6 +45,7 @@ import {
 })
 export class ProductForm implements OnInit {
   protected readonly store = inject(InventoryStore);
+  private readonly iam = inject(IamStore);
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -82,6 +84,8 @@ export class ProductForm implements OnInit {
       description: ['', [Validators.required, Validators.minLength(10)]],
       pricePerLiter: [0, [Validators.required, Validators.min(0.01)]],
       unit: ['LITERS', Validators.required],
+      availableStock: [0, [Validators.required, Validators.min(0)]],
+      capacity: [0, [Validators.required, Validators.min(0)]],
       isActive: [true],
     });
   }
@@ -99,6 +103,8 @@ export class ProductForm implements OnInit {
           description: product.description,
           pricePerLiter: product.pricePerLiter,
           unit: product.unit,
+          availableStock: product.availableStock,
+          capacity: product.capacity,
           isActive: product.isActive,
         });
       }
@@ -119,12 +125,18 @@ export class ProductForm implements OnInit {
   }
 
   private createProduct(): void {
+    // getRawValue() porque type/unit se deshabilitan en modo edición; en
+    // creación no hace falta, pero usarlo siempre evita el mismo problema.
+    const raw = this.productForm.getRawValue();
     const payload: CreateProductPayload = {
-      name: this.productForm.value.name,
-      type: this.productForm.value.type,
-      description: this.productForm.value.description,
-      pricePerLiter: this.productForm.value.pricePerLiter,
-      unit: this.productForm.value.unit,
+      name: raw.name,
+      type: raw.type,
+      description: raw.description,
+      pricePerLiter: raw.pricePerLiter,
+      unit: raw.unit,
+      availableStock: raw.availableStock,
+      capacity: raw.capacity,
+      providerId: this.iam.providerId() ?? '',
     };
 
     this.store.createProduct(payload, () => {
@@ -135,13 +147,18 @@ export class ProductForm implements OnInit {
   private updateProduct(): void {
     if (!this.productId) return;
 
+    // El backend edita con PUT (reemplaza el producto completo): hace falta
+    // enviar todos los campos, incluidos type/unit aunque estén deshabilitados.
+    const raw = this.productForm.getRawValue();
     const payload: UpdateProductPayload = {
-      name: this.productForm.value.name,
-      type: this.productForm.value.type,
-      description: this.productForm.value.description,
-      pricePerLiter: this.productForm.value.pricePerLiter,
-      unit: this.productForm.value.unit,
-      isActive: this.productForm.value.isActive,
+      name: raw.name,
+      type: raw.type,
+      description: raw.description,
+      pricePerLiter: raw.pricePerLiter,
+      unit: raw.unit,
+      availableStock: raw.availableStock,
+      capacity: raw.capacity,
+      isActive: raw.isActive,
     };
 
     this.store.updateProduct(this.productId, payload, () => {

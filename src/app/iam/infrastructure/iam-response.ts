@@ -23,6 +23,21 @@ export interface SignInResource {
 }
 
 /**
+ * @summary Respuesta de GET /users/{userId} del servicio IAM.
+ * @remarks Forma exacta de UserResource en el backend:
+ * record UserResource(Long id, String username, List<String> roles, Long companyId, Long providerId).
+ * Se pide justo después del sign-in para conocer el rol y la empresa del usuario.
+ * @author FuelBridge Platform
+ */
+export interface UserResource {
+  id: number;
+  username: string;
+  roles: Role[];
+  companyId: number | null;
+  providerId: number | null;
+}
+
+/**
  * @summary Cuerpo de la petición POST /authentication/sign-up.
  * @author FuelBridge Platform
  */

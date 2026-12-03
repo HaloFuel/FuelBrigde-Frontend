@@ -72,6 +72,8 @@
       "description": "Description",
       "price": "Price per Liter",
       "unit": "Unit",
+      "available-stock": "Available Stock",
+      "capacity": "Storage Capacity",
       "active": "Active Product"
     },
     "placeholders": {
@@ -87,6 +89,11 @@
     "items-below-threshold": "items below threshold",
     "update-tooltip": "Update Stock",
     "empty": "No inventory items available",
+    "search": "Search by product ID",
+    "clear-search": "Clear search",
+    "low-stock-only": "Low stock only",
+    "no-results": "No items match your filters",
+    "refresh": "Refresh inventory",
     "fields": {
       "product": "Product",
       "available": "Available",
@@ -265,7 +272,10 @@
     "assigned": "Assigned",
     "in_transit": "In Transit",
     "delivered": "Delivered",
-    "cancelled": "Cancelled"
+    "cancelled": "Cancelled",
+    "scheduled": "Scheduled",
+    "dispatched": "Dispatched",
+    "failed": "Failed"
   },
   "request-list": {
     "title": "Fuel Requests",
@@ -326,22 +336,23 @@
     "dispatched-at": "Dispatched",
     "delivered-at": "Delivered",
     "closed-at": "Closed",
-    "dispatch": "Dispatch Order",
-    "confirm-delivery": "Confirm Delivery",
-    "close": "Close Order",
+    "confirm": "Confirm Order",
+    "cancel": "Cancel Order",
     "not-found": "Order not found"
   },
   "request-status": {
-    "pending_approval": "Pending Approval",
+    "pending": "Pending",
     "approved": "Approved",
-    "rejected": "Rejected",
-    "cancelled": "Cancelled"
+    "rejected": "Rejected"
   },
   "order-status": {
-    "created": "Created",
+    "pending": "Pending",
+    "confirmed": "Confirmed",
     "dispatched": "Dispatched",
+    "pending_payment": "Pending Payment",
+    "paid": "Paid",
+    "in_progress": "In Progress",
     "delivered": "Delivered",
-    "closed": "Closed",
     "cancelled": "Cancelled"
   },
   "notification": {
@@ -352,6 +363,7 @@
   "notification-list": {
     "title": "Notifications",
     "subtitle": "Stay on top of relevant events for your orders, payments and deliveries",
+    "unread-order-events": "Unread order notifications",
     "show-all": "Show All",
     "show-unread": "Unread Only",
     "mark-all-read": "Mark All as Read",
@@ -368,16 +380,21 @@
     }
   },
   "notification-type": {
-    "order_created": "Order Created",
-    "order_approved": "Order Approved",
+    "new_request": "New Request",
+    "request_pending": "Request Pending",
+    "order_accepted": "Order Accepted",
     "order_rejected": "Order Rejected",
     "order_dispatched": "Order Dispatched",
     "order_delivered": "Order Delivered",
-    "order_closed": "Order Closed",
-    "payment_registered": "Payment Registered",
-    "payment_approved": "Payment Approved",
-    "delivery_assigned": "Delivery Assigned",
-    "delivery_in_transit": "Delivery in Transit"
+    "order_confirmed": "Order Confirmed",
+    "order_cancelled": "Order Cancelled",
+    "delivery_dispatched": "Delivery Dispatched",
+    "delivery_completed": "Delivery Completed",
+    "delivery_failed": "Delivery Failed",
+    "payment_received": "Payment Received",
+    "payment_completed": "Payment Completed",
+    "payment_refunded": "Payment Refunded",
+    "general": "General"
   }
 
 }

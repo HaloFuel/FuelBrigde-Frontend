@@ -1,22 +1,16 @@
-import { BaseResource, BaseResponse } from '../../shared/infrastructure/base-response';
-
 /**
  * @summary Resource DTO para vehículos.
- * @remarks Define la estructura de respuesta del backend para vehículos.
+ * @remarks Refleja el VehicleResource real del backend (fuelbridge-fulfillment-service):
+ * ids numéricos y sin createdAt.
  * @author FuelBridge Platform
  */
-export interface VehicleResource extends BaseResource {
-  id: string;
-  providerId: string;
+export interface VehicleResource {
+  id: number;
+  providerId: number;
   licensePlate: string;
-  model: string;
   brand: string;
+  model: string;
   capacity: number;
   unit: string;
   status: string;
-  createdAt: string;
-}
-
-export interface VehiclesResponse extends BaseResponse {
-  vehicles: VehicleResource[];
 }

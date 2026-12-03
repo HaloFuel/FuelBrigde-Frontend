@@ -72,6 +72,8 @@
       "description": "Descripción",
       "price": "Precio por Litro",
       "unit": "Unidad",
+      "available-stock": "Stock Disponible",
+      "capacity": "Capacidad de Almacenamiento",
       "active": "Producto Activo"
     },
     "placeholders": {
@@ -87,6 +89,11 @@
     "items-below-threshold": "ítems por debajo del umbral",
     "update-tooltip": "Actualizar Stock",
     "empty": "No hay ítems de inventario disponibles",
+    "search": "Buscar por ID de producto",
+    "clear-search": "Limpiar búsqueda",
+    "low-stock-only": "Solo stock bajo",
+    "no-results": "No hay ítems que coincidan con los filtros",
+    "refresh": "Actualizar inventario",
     "fields": {
       "product": "Producto",
       "available": "Disponible",
@@ -265,7 +272,10 @@
     "assigned": "Asignado",
     "in_transit": "En Tránsito",
     "delivered": "Entregado",
-    "cancelled": "Cancelado"
+    "cancelled": "Cancelado",
+    "scheduled": "Programada",
+    "dispatched": "Despachada",
+    "failed": "Fallida"
   },
   "request-list": {
     "title": "Solicitudes de Combustible",
@@ -326,22 +336,23 @@
     "dispatched-at": "Despachada",
     "delivered-at": "Entregada",
     "closed-at": "Cerrada",
-    "dispatch": "Despachar Orden",
-    "confirm-delivery": "Confirmar Entrega",
-    "close": "Cerrar Orden",
+    "confirm": "Confirmar Pedido",
+    "cancel": "Cancelar Pedido",
     "not-found": "Orden no encontrada"
   },
   "request-status": {
-    "pending_approval": "Pendiente de Aprobación",
+    "pending": "Pendiente",
     "approved": "Aprobada",
-    "rejected": "Rechazada",
-    "cancelled": "Cancelada"
+    "rejected": "Rechazada"
   },
   "order-status": {
-    "created": "Creada",
+    "pending": "Pendiente",
+    "confirmed": "Confirmada",
     "dispatched": "Despachada",
+    "pending_payment": "Pendiente de Pago",
+    "paid": "Pagada",
+    "in_progress": "En Progreso",
     "delivered": "Entregada",
-    "closed": "Cerrada",
     "cancelled": "Cancelada"
   },
   "notification": {
@@ -352,6 +363,7 @@
   "notification-list": {
     "title": "Notificaciones",
     "subtitle": "Mantente al tanto de los eventos relevantes de tus pedidos, pagos y entregas",
+    "unread-order-events": "Notificaciones de pedidos sin leer",
     "show-all": "Mostrar Todas",
     "show-unread": "Solo No Leídas",
     "mark-all-read": "Marcar Todas como Leídas",
@@ -368,15 +380,20 @@
     }
   },
   "notification-type": {
-    "order_created": "Orden Creada",
-    "order_approved": "Orden Aprobada",
-    "order_rejected": "Orden Rechazada",
-    "order_dispatched": "Orden Despachada",
-    "order_delivered": "Orden Entregada",
-    "order_closed": "Orden Cerrada",
-    "payment_registered": "Pago Registrado",
-    "payment_approved": "Pago Aprobado",
-    "delivery_assigned": "Entrega Asignada",
-    "delivery_in_transit": "Entrega en Tránsito"
+    "new_request": "Nueva Solicitud",
+    "request_pending": "Solicitud Pendiente",
+    "order_accepted": "Pedido Aceptado",
+    "order_rejected": "Pedido Rechazado",
+    "order_dispatched": "Pedido Despachado",
+    "order_delivered": "Pedido Entregado",
+    "order_confirmed": "Pedido Confirmado",
+    "order_cancelled": "Pedido Cancelado",
+    "delivery_dispatched": "Entrega Despachada",
+    "delivery_completed": "Entrega Completada",
+    "delivery_failed": "Entrega Fallida",
+    "payment_received": "Pago Recibido",
+    "payment_completed": "Pago Completado",
+    "payment_refunded": "Pago Reembolsado",
+    "general": "General"
   }
 }

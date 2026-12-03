@@ -6,26 +6,34 @@ import { BaseApi } from '../../shared/infrastructure/base-api';
 import { ClientPortfolio } from '../domain/model/client-portfolio.entity';
 import { SalesMetrics } from '../domain/model/sales-metrics.entity';
 import { FulfillmentMetrics } from '../domain/model/fulfillment-metrics.entity';
-import { SectorDistribution } from '../domain/model/sector-distribution.entity';
 
+import { AnalyticsApiEndpoint } from './analytics-api-endpoint';
 import { ClientPortfolioApiEndpoint } from './client-portfolio-api-endpoint';
 import { MetricsApiEndpoint } from './metrics-api-endpoint';
 
 /**
  * @summary API gateway para el bounded context Reporting.
- * @remarks Agrega ClientPortfolioApiEndpoint y MetricsApiEndpoint,
- * exponiendo operaciones de reportes y análisis al application layer.
+ * @remarks Agrega AnalyticsApiEndpoint, ClientPortfolioApiEndpoint y
+ * MetricsApiEndpoint, exponiendo operaciones de reportes y análisis al
+ * application layer.
  * @author FuelBridge Platform
  */
 @Injectable({ providedIn: 'root' })
 export class ReportingApi extends BaseApi {
+  private readonly _analyticsEndpoint: AnalyticsApiEndpoint;
   private readonly _clientPortfolioEndpoint: ClientPortfolioApiEndpoint;
   private readonly _metricsEndpoint: MetricsApiEndpoint;
 
   constructor(http: HttpClient) {
     super();
+    this._analyticsEndpoint = new AnalyticsApiEndpoint(http);
     this._clientPortfolioEndpoint = new ClientPortfolioApiEndpoint(http);
     this._metricsEndpoint = new MetricsApiEndpoint(http);
+  }
+
+  // ── Analytics ────────────────────────────────────────────────────────────
+  getProviderAnalytics(providerId: string): Observable<SalesMetrics> {
+    return this._analyticsEndpoint.getProviderAnalytics(providerId);
   }
 
   // ── Client Portfolio ─────────────────────────────────────────────────────
@@ -33,20 +41,8 @@ export class ReportingApi extends BaseApi {
     return this._clientPortfolioEndpoint.getClientPortfolio(providerId);
   }
 
-  getClientsBySector(providerId: string, sector: string): Observable<ClientPortfolio[]> {
-    return this._clientPortfolioEndpoint.getClientsBySector(providerId, sector);
-  }
-
   // ── Metrics ──────────────────────────────────────────────────────────────
-  getSalesMetrics(providerId: string, period: string): Observable<SalesMetrics | null> {
-    return this._metricsEndpoint.getSalesMetrics(providerId, period);
-  }
-
-  getFulfillmentMetrics(providerId: string, period: string): Observable<FulfillmentMetrics | null> {
-    return this._metricsEndpoint.getFulfillmentMetrics(providerId, period);
-  }
-
-  getSectorDistribution(providerId: string, period: string): Observable<SectorDistribution[]> {
-    return this._metricsEndpoint.getSectorDistribution(providerId, period);
+  getFulfillmentMetrics(providerId: string): Observable<FulfillmentMetrics> {
+    return this._metricsEndpoint.getFulfillmentMetrics(providerId);
   }
 }

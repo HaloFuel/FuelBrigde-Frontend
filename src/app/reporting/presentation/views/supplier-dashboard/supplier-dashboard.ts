@@ -12,17 +12,23 @@ import { Subject, takeUntil } from 'rxjs';
 import { Chart, registerables } from 'chart.js';
 import { environment } from '../../../../../environments/environment';
 import { ReportingStore } from '../../../application/reporting.store';
+import { IamStore } from '../../../../iam/application/iam.store';
+import { ProviderAnalyticsResource } from '../../../infrastructure/analytics-response';
 
 Chart.register(...registerables);
 
+const MONTH_LABELS = [
+  '', 'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC',
+];
+
 // ── Datos de fallback por si el endpoint falla ───────────────────────────
 const FALLBACK_DATA = [
-  { month: 'January',  monthIndex: 1, revenue: 680000  },
-  { month: 'February', monthIndex: 2, revenue: 720000  },
-  { month: 'March',    monthIndex: 3, revenue: 890000  },
-  { month: 'April',    monthIndex: 4, revenue: 950000  },
-  { month: 'May',      monthIndex: 5, revenue: 1150000 },
-  { month: 'June',     monthIndex: 6, revenue: 439400  },
+  { month: 'JAN', revenue: 680000  },
+  { month: 'FEB', revenue: 720000  },
+  { month: 'MAR', revenue: 890000  },
+  { month: 'APR', revenue: 950000  },
+  { month: 'MAY', revenue: 1150000 },
+  { month: 'JUN', revenue: 439400  },
 ];
 
 // ── Sales Bar Chart (componente inline) ──────────────────────────────────
@@ -38,14 +44,22 @@ export class SalesBarChartComponent implements OnInit, OnDestroy {
   private chart: Chart | null = null;
   private destroy$ = new Subject<void>();
   private http = inject(HttpClient);
+  private iam = inject(IamStore);
 
   ngOnInit(): void {
+    const providerId = this.iam.providerId() ?? '';
     this.http
-      .get<any[]>(`${environment.serverBasePath}${environment.reportingMonthlyRevenueEndpointPath}?providerId=1`
+      .get<ProviderAnalyticsResource>(
+        `${environment.serverBasePath}${environment.reportingAnalyticsEndpointPath}/providers/${providerId}`,
       )
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: (data) => this.render(data.sort((a, b) => a.monthIndex - b.monthIndex)),
+        next: (analytics) => {
+          const data = [...analytics.monthlyRevenue]
+            .sort((a, b) => a.monthIndex - b.monthIndex)
+            .map((m) => ({ month: MONTH_LABELS[m.monthIndex] ?? m.month, revenue: m.amount }));
+          this.render(data.length > 0 ? data : FALLBACK_DATA);
+        },
         error: () => this.render(FALLBACK_DATA),
       });
   }
@@ -118,10 +132,7 @@ export class SalesBarChartComponent implements OnInit, OnDestroy {
 })
 export class SupplierDashboard implements OnInit {
   protected readonly store = inject(ReportingStore);
-
-  // TODO: Reemplazar con providerId real de IAM cuando se implemente
-  private readonly TEMP_PROVIDER_ID = '1';
-  private readonly CURRENT_PERIOD = 'Q3_2024';
+  private readonly iam = inject(IamStore);
 
   protected readonly displayedColumns: string[] = [
     'companyName',
@@ -134,9 +145,10 @@ export class SupplierDashboard implements OnInit {
   }
 
   protected loadDashboardData(): void {
-    this.store.loadSalesMetrics(this.TEMP_PROVIDER_ID, this.CURRENT_PERIOD);
-    this.store.loadFulfillmentMetrics(this.TEMP_PROVIDER_ID, this.CURRENT_PERIOD);
-    this.store.loadClientPortfolio(this.TEMP_PROVIDER_ID);
+    const providerId = this.iam.providerId() ?? '';
+    this.store.loadProviderAnalytics(providerId);
+    this.store.loadFulfillmentMetrics(providerId);
+    this.store.loadClientPortfolio(providerId);
   }
 
   protected onRefresh(): void {

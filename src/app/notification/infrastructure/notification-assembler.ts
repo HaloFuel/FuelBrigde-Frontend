@@ -1,35 +1,27 @@
-import { BaseAssembler } from '../../shared/infrastructure/base-assembler';
 import { Notification } from '../domain/model/notification.entity';
-import { NotificationResource, NotificationsResponse } from './notification-response';
+import { NotificationResource } from './notification-response';
 
-export class NotificationAssembler
-  implements BaseAssembler<Notification, NotificationResource, NotificationsResponse>
-{
-  toEntitiesFromResponse(response: NotificationsResponse): Notification[] {
-    return response.notifications.map((r) => this.toEntityFromResource(r));
-  }
-
+/**
+ * @summary Assembler para transformar notificaciones entre capas.
+ * @remarks Traduce entre el recurso real del backend (NotificationResource,
+ * con ids numéricos, read y referenceId) y la entidad de dominio
+ * Notification de la pantalla (ids string, isRead y orderId).
+ * @author FuelBridge Platform
+ */
+export class NotificationAssembler {
   toEntityFromResource(resource: NotificationResource): Notification {
     return new Notification({
-      id: resource.id,
-      userId: resource.userId,
-      orderId: resource.orderId,
+      id: String(resource.id),
+      userId: String(resource.userId),
+      orderId: resource.referenceId !== null ? String(resource.referenceId) : null,
       type: resource.type,
       message: resource.message,
-      isRead: resource.isRead,
+      isRead: resource.read,
       createdAt: resource.createdAt,
     });
   }
 
-  toResourceFromEntity(entity: Notification): NotificationResource {
-    return {
-      id: entity.id,
-      userId: entity.userId,
-      orderId: entity.orderId,
-      type: entity.type,
-      message: entity.message,
-      isRead: entity.isRead,
-      createdAt: entity.createdAt,
-    } as NotificationResource;
+  toEntitiesFromResources(resources: NotificationResource[]): Notification[] {
+    return resources.map((resource) => this.toEntityFromResource(resource));
   }
 }

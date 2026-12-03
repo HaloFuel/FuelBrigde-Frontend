@@ -1,56 +1,51 @@
 import { HttpClient } from '@angular/common/http';
-import { Observable, catchError, map } from 'rxjs';
-import { BaseApiEndpoint } from '../../shared/infrastructure/base-api-endpoint';
+import { Observable, catchError, forkJoin, map, of, switchMap } from 'rxjs';
+import { ErrorHandlingEnabledBaseType } from '../../shared/infrastructure/error-handling-enabled-base-type';
 import { environment } from '../../../environments/environment';
 import { ClientPortfolio } from '../domain/model/client-portfolio.entity';
-import { ClientPortfolioResource, ClientPortfoliosResponse } from './client-portfolio-response';
+import { BuyerCompanyResource, FuelOrderResource } from './client-portfolio-response';
 import { ClientPortfolioAssembler } from './client-portfolio-assembler';
 
-const reportingEndpointUrl = `${environment.serverBasePath}${environment.reportingReportsEndpointPath}`;
+const ordersUrl = `${environment.serverBasePath}${environment.orderingOrdersEndpointPath}`;
+const buyerCompaniesUrl = `${environment.serverBasePath}${environment.iamBuyerCompaniesEndpointPath}`;
 
 /**
- * @summary Endpoint API para gestión de portafolio de clientes.
- * @remarks Carga todos los clientes de una vez. El filtro por sector
- * se maneja client-side en el store (filterBySector) para evitar
- * problemas de routing en json-server.
+ * @summary Endpoint API para el portafolio de clientes de un proveedor.
+ * @remarks El backend no tiene un endpoint de cartera de clientes: se arma
+ * agrupando GET /fuel-orders/provider/{providerId} por companyId y
+ * consultando GET /buyer-companies/{companyId} por cada empresa distinta.
  * @author FuelBridge Platform
  */
-export class ClientPortfolioApiEndpoint extends BaseApiEndpoint<
-  ClientPortfolio,
-  ClientPortfolioResource,
-  ClientPortfoliosResponse,
-  ClientPortfolioAssembler
-> {
-  constructor(http: HttpClient) {
-    super(http, reportingEndpointUrl, new ClientPortfolioAssembler());
+export class ClientPortfolioApiEndpoint extends ErrorHandlingEnabledBaseType {
+  private readonly assembler = new ClientPortfolioAssembler();
+
+  constructor(private readonly http: HttpClient) {
+    super();
   }
 
-  /**
-   * Carga todos los clientes. json-server devuelve array plano.
-   */
   getClientPortfolio(providerId: string): Observable<ClientPortfolio[]> {
-    return this.http
-      .get<any>(`${this.endpointUrl}/clients`)
-      .pipe(
-        map((response) => {
-          const list: ClientPortfolioResource[] = Array.isArray(response)
-            ? response
-            : response.clients ?? [];
-          return list
-            .filter((r) => r.providerId === providerId)
-            .map((r) => this.assembler.toEntityFromResource(r));
-        }),
-        catchError(this.handleError(`Failed to fetch client portfolio`)),
-      );
-  }
+    return this.http.get<FuelOrderResource[]>(`${ordersUrl}/provider/${providerId}`).pipe(
+      switchMap((orders) => {
+        if (orders.length === 0) return of([]);
 
-  /**
-   * @deprecated Usar store.filterBySector() en su lugar.
-   * Mantenido para compatibilidad con ReportingApi.
-   */
-  getClientsBySector(providerId: string, sector: string): Observable<ClientPortfolio[]> {
-    return this.getClientPortfolio(providerId).pipe(
-      map((clients) => clients.filter((c) => c.sector === sector)),
+        const companyIds = Array.from(new Set(orders.map((o) => o.companyId)));
+        return forkJoin(
+          companyIds.map((companyId) =>
+            this.http.get<BuyerCompanyResource>(`${buyerCompaniesUrl}/${companyId}`).pipe(
+              catchError(() => of(null)),
+            ),
+          ),
+        ).pipe(
+          map((companies) => {
+            const companiesById = new Map<number, BuyerCompanyResource>();
+            companies.forEach((company) => {
+              if (company) companiesById.set(company.id, company);
+            });
+            return this.assembler.buildPortfolio(orders, companiesById);
+          }),
+        );
+      }),
+      catchError(this.handleError(`Failed to fetch client portfolio for provider ${providerId}`)),
     );
   }
 }
