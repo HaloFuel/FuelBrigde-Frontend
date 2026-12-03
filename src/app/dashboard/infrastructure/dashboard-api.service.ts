@@ -11,12 +11,16 @@ export class DashboardApiService {
 
   private serverUrl = environment.serverBasePath;
 
-  getInventory() {
-    return this.http.get<any[]>(`${this.serverUrl}/inventory`);
+  getInventory(providerId: string) {
+    return this.http.get<any[]>(`${this.serverUrl}${environment.inventoryEndpointPath}/provider/${providerId}`);
   }
 
-  getOrders() {
-    return this.http.get<any[]>(`${this.serverUrl}/orders`);
+  getOrdersByProvider(providerId: string) {
+    return this.http.get<any[]>(`${this.serverUrl}${environment.orderingOrdersEndpointPath}/provider/${providerId}`);
+  }
+
+  getOrdersByCompany(companyId: string) {
+    return this.http.get<any[]>(`${this.serverUrl}${environment.orderingOrdersEndpointPath}/company/${companyId}`);
   }
 
 }

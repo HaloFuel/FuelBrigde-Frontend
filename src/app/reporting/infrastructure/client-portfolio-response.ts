@@ -1,21 +1,35 @@
-import { BaseResource, BaseResponse } from '../../shared/infrastructure/base-response';
-
 /**
- * @summary Resource DTO para portafolio de clientes.
- * @remarks Define la estructura de respuesta del backend para clientes.
+ * @summary Resource DTO real de pedidos de combustible (Ordering service).
+ * @remarks Misma forma que OrderResource en el BC Ordering: se usa para
+ * armar la cartera de clientes agrupando por companyId.
  * @author FuelBridge Platform
  */
-export interface ClientPortfolioResource extends BaseResource {
-  id: string;
-  providerId: string;
-  companyName: string;
-  sector: string;
-  totalVolume: number;
-  lastActiveDate: string;
+export interface FuelOrderResource {
+  id: number;
+  requestId: number | null;
+  companyId: number;
+  providerId: number;
+  fuelProductId: number;
+  equipmentId: number | null;
+  requestedQuantity: number;
+  totalPrice: number;
   status: string;
-  createdAt: string;
+  deliveryAddress: string;
+  scheduledDate: string;
 }
 
-export interface ClientPortfoliosResponse extends BaseResponse {
-  clients: ClientPortfolioResource[];
+/**
+ * @summary Resource DTO real de empresas compradoras (IAM service).
+ * @remarks record BuyerCompanyResource(Long id, String name, String ruc,
+ * String sector, String address, String contactEmail, String phone).
+ * @author FuelBridge Platform
+ */
+export interface BuyerCompanyResource {
+  id: number;
+  name: string;
+  ruc: string;
+  sector: string;
+  address: string;
+  contactEmail: string;
+  phone: string;
 }

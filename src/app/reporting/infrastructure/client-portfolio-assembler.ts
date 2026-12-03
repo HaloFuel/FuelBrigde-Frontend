@@ -1,43 +1,50 @@
-import { BaseAssembler } from '../../shared/infrastructure/base-assembler';
 import { ClientPortfolio } from '../domain/model/client-portfolio.entity';
-import { ClientPortfolioResource, ClientPortfoliosResponse } from './client-portfolio-response';
+import { BuyerCompanyResource, FuelOrderResource } from './client-portfolio-response';
+
+const INACTIVE_STATUSES = ['DELIVERED', 'CANCELLED'];
 
 /**
- * @summary Assembler para transformar portafolio de clientes entre capas.
+ * @summary Assembler para construir el portafolio de clientes.
+ * @remarks El backend no tiene un endpoint de "cartera de clientes": se
+ * arma agrupando los pedidos reales del proveedor (FuelOrderResource) por
+ * companyId y enriqueciendo cada grupo con el nombre y sector real de la
+ * empresa (BuyerCompanyResource).
  * @author FuelBridge Platform
  */
-export class ClientPortfolioAssembler
-  implements BaseAssembler<ClientPortfolio, ClientPortfolioResource, ClientPortfoliosResponse>
-{
-  toEntitiesFromResponse(response: ClientPortfoliosResponse): ClientPortfolio[] {
-    return response.clients.map((r) => this.toEntityFromResource(r));
-  }
-
-  toEntityFromResource(resource: ClientPortfolioResource): ClientPortfolio {
-    return new ClientPortfolio({
-      id: resource.id,
-      providerId: resource.providerId,
-      companyName: resource.companyName,
-      sector: resource.sector,
-      totalVolume: resource.totalVolume,
-      totalCost: (resource as any).totalCost ?? 0,
-      activeOrders: (resource as any).activeOrders ?? 0,
-      lastActiveDate: resource.lastActiveDate,
-      status: resource.status,
-      createdAt: resource.createdAt,
+export class ClientPortfolioAssembler {
+  buildPortfolio(
+    orders: FuelOrderResource[],
+    companiesById: Map<number, BuyerCompanyResource>,
+  ): ClientPortfolio[] {
+    const ordersByCompany = new Map<number, FuelOrderResource[]>();
+    orders.forEach((order) => {
+      const group = ordersByCompany.get(order.companyId) ?? [];
+      group.push(order);
+      ordersByCompany.set(order.companyId, group);
     });
-  }
 
-  toResourceFromEntity(entity: ClientPortfolio): ClientPortfolioResource {
-    return {
-      id: entity.id,
-      providerId: entity.providerId,
-      companyName: entity.companyName,
-      sector: entity.sector,
-      totalVolume: entity.totalVolume,
-      lastActiveDate: entity.lastActiveDate,
-      status: entity.status,
-      createdAt: entity.createdAt,
-    } as ClientPortfolioResource;
+    return Array.from(ordersByCompany.entries()).map(([companyId, companyOrders]) => {
+      const company = companiesById.get(companyId);
+      const totalVolume = companyOrders.reduce((sum, o) => sum + o.requestedQuantity, 0);
+      const totalCost = companyOrders.reduce((sum, o) => sum + o.totalPrice, 0);
+      const activeOrders = companyOrders.filter((o) => !INACTIVE_STATUSES.includes(o.status)).length;
+      const lastActiveDate = companyOrders
+        .map((o) => o.scheduledDate)
+        .sort()
+        .at(-1) ?? '';
+
+      return new ClientPortfolio({
+        id: String(companyId),
+        providerId: String(companyOrders[0].providerId),
+        companyName: company?.name ?? `Company ${companyId}`,
+        sector: company?.sector ?? '',
+        totalVolume,
+        totalCost,
+        activeOrders,
+        lastActiveDate,
+        status: activeOrders > 0 ? 'ACTIVE' : 'INACTIVE',
+        createdAt: lastActiveDate,
+      });
+    });
   }
 }

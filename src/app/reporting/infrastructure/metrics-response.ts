@@ -1,45 +1,18 @@
-import { BaseResource, BaseResponse } from '../../shared/infrastructure/base-response';
-
 /**
- * @summary Resource DTO para métricas consolidadas.
- * @remarks Define la estructura de respuesta del backend para métricas
- * de ventas, cumplimiento y distribución sectorial.
+ * @summary Resource DTO real de entregas (Fulfillment service).
+ * @remarks Misma forma que DeliveryResource en el BC Fulfillment: se usa
+ * para calcular métricas de cumplimiento agregando por status.
  * @author FuelBridge Platform
  */
-export interface SalesMetricsResource extends BaseResource {
-  id: string;
-  providerId: string;
-  totalRevenue: number;
-  revenueGrowthRate: number;
-  totalClients: number;
-  activeOrders: number;
-  period: string;
-  createdAt: string;
-}
-
-export interface FulfillmentMetricsResource extends BaseResource {
-  id: string;
-  providerId: string;
-  avgFulfillmentRate: number;
-  avgLeadTime: number;
-  totalDeliveries: number;
-  onTimeDeliveries: number;
-  period: string;
-  createdAt: string;
-}
-
-export interface SectorDistributionResource extends BaseResource {
-  id: string;
-  providerId: string;
-  sector: string;
-  volumePercentage: number;
-  totalVolume: number;
-  period: string;
-  createdAt: string;
-}
-
-export interface MetricsResponse extends BaseResponse {
-  salesMetrics?: SalesMetricsResource;
-  fulfillmentMetrics?: FulfillmentMetricsResource;
-  sectorDistribution?: SectorDistributionResource[];
+export interface DeliveryResource {
+  id: number;
+  orderId: number;
+  providerId: number;
+  driverId: number;
+  vehicleId: number;
+  status: string;
+  scheduledDate: string;
+  dispatchedAt: string | null;
+  deliveredAt: string | null;
+  notes: string | null;
 }
