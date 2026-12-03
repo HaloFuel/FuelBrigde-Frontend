@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 import { Home } from './shared/presentation/views/home/home';
 import { authGuard } from './iam/infrastructure/auth.guard';
-import { roleGuard } from './iam/infrastructure/role.guard';
+import { permissionGuard, roleGuard } from './iam/infrastructure/role.guard';
 import { BUSINESS_ROLES, PROVIDER_ROLES } from './iam/domain/access-policy';
 import { INVENTORY_MANAGEMENT_ROLES, PRODUCT_CATALOG_ROLES } from './inventory/domain/inventory-access';
 
@@ -36,6 +36,7 @@ const iamRoutes = () => import('./iam/presentation/iam-routes').then((m) => m.ia
 const baseTitle = 'FuelBridge';
 
 export const routes: Routes = [
+  { path: 'payments', canActivate: [authGuard, permissionGuard('payments.manage')], loadChildren: () => import('./payment/presentation/payment-routes').then(m => m.paymentRoutes) },
   { path: 'home', component: Home, title: `Home - ${baseTitle}` },
   { path: 'about', loadComponent: about, title: `About - ${baseTitle}` },
   { path: 'iam', loadChildren: iamRoutes },

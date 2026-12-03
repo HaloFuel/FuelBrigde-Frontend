@@ -55,8 +55,7 @@ export class DriverForm implements OnInit {
     this.isEditMode = !!this.driverId;
 
     if (this.isEditMode && this.driverId) {
-      this.store.loadDriverById(this.driverId);
-      setTimeout(() => {
+      this.store.loadDriverById(this.driverId, () => {
         const driver = this.store.selectedDriver();
         if (driver) {
           this.driverForm.patchValue({
@@ -67,7 +66,7 @@ export class DriverForm implements OnInit {
             email: driver.email,
           });
         }
-      }, 500);
+      });
     }
   }
 

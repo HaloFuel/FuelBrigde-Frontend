@@ -149,7 +149,7 @@ readonly dispatchedOrderCount = computed(() =>
    * localmente.
    */
   acceptRequest(request: Request): void {
-    if (!hasPermission(this.iam.session(), 'ordering.review') || !this.owns(request)) return;
+    if (!hasPermission(this.iam.session(), 'ordering.review') || !this.owns(request) || request.status !== 'PENDING' || this.loading()) return;
     this.loadingSignal.set(true);
     this.errorSignal.set(null);
 
@@ -171,7 +171,7 @@ readonly dispatchedOrderCount = computed(() =>
    */
   rejectRequest(id: string, reason: string): void {
     const request = this.requests().find((item) => item.id === id);
-    if (!hasPermission(this.iam.session(), 'ordering.review') || !request || !this.owns(request)) return;
+    if (!hasPermission(this.iam.session(), 'ordering.review') || !request || !this.owns(request) || request.status !== 'PENDING' || !reason.trim() || this.loading()) return;
     this.loadingSignal.set(true);
     this.errorSignal.set(null);
 

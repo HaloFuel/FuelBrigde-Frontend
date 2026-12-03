@@ -52,6 +52,7 @@ export class Layout {
    * del proveedor dueño; un comprador solo ve el catálogo de solo lectura.
    */
   private readonly options: NavigationOption[] = [
+    { label: 'payments.title', icon: 'payments', link: '/payments', permission: 'payments.manage' },
     { label: 'nav.dashboard', icon: 'dashboard', link: '/dashboard', permission: 'dashboard' },
     {
       label: 'nav.inventory',

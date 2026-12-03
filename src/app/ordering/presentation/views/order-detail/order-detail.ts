@@ -1,3 +1,4 @@
+import { SessionState } from '../../../../iam/application/session-state';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { IamStore } from '../../../../iam/application/iam.store';
@@ -51,6 +52,26 @@ export class OrderDetail {
   private readonly iam = inject(IamStore);
   private readonly fulfillment = inject(FulfillmentApi);
   private readonly params = toSignal(this.route.paramMap, { initialValue: this.route.snapshot.paramMap });
+
+  private readonly scope = new SessionState();
+  readonly receiptBusy = signal(false);
+  readonly receiptError = signal('');
+  readonly canReceive = computed(() => {
+    const order = this.order();
+    const delivery = this.delivery();
+    return hasPermission(this.iam.session(), 'ordering.receive') && order?.status === 'DISPATCHED' &&
+      delivery?.status === 'DISPATCHED' && delivery.orderId === order.id && delivery.providerId === order.providerId;
+  });
+
+  receive(): void {
+    const delivery = this.delivery();
+    if (!delivery || !this.canReceive() || this.receiptBusy()) return;
+    this.receiptBusy.set(true); this.receiptError.set('');
+    this.fulfillment.completeDelivery(delivery.id).pipe(this.scope.request).subscribe({
+      next: () => { this.receiptBusy.set(false); this.store.refresh(); },
+      error: (error: Error) => { this.receiptBusy.set(false); this.receiptError.set(error.message); },
+    });
+  }
 
   readonly orderId = computed(() => this.params().get('id'));
   readonly order = computed(() => this.store.orders().find(order => order.id === this.orderId()));

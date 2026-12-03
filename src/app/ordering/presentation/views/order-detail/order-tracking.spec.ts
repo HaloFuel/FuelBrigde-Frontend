@@ -29,11 +29,39 @@ describe('Authorized buyer delivery tracking', () => {
     fixture = TestBed.createComponent(OrderDetail);
   });
   afterEach(() => http.verify());
-  function loadOrders(companyId = 2) {
-    http.match((req) => !req.url.includes('/deliveries')).forEach((req) => req.flush(req.request.url.includes('/fuel-orders') ? [{ ...order, companyId }] : []));
+  function loadOrders(companyId = 2, status = 'PENDING') {
+    http.match((req) => !req.url.includes('/deliveries')).forEach((req) => req.flush(req.request.url.includes('/fuel-orders') ? [{ ...order, companyId, status }] : []));
     fixture.detectChanges();
   }
   function tracking() { return http.expectOne((req) => req.method === 'GET' && req.url.endsWith('/deliveries/order/42')); }
+
+  it('confirms buyer receipt through the delivery saga and reloads the pending-payment order', () => {
+    loadOrders(2, 'DISPATCHED'); tracking().flush(delivery); fixture.detectChanges();
+    expect(fixture.componentInstance.canReceive()).toBeTrue();
+    const button = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>).find(b => b.textContent?.includes('mvp.receive'))!;
+    expect(button).toBeDefined(); button.click(); fixture.componentInstance.receive();
+    const complete = http.expectOne(req => req.method === 'POST');
+    expect(complete.request.url).toMatch(/\/deliveries\/1\/complete$/);
+    complete.flush({ ...delivery, status: 'DELIVERED' });
+    loadOrders(2, 'PENDING_PAYMENT'); tracking().flush({ ...delivery, status: 'DELIVERED' }); fixture.detectChanges();
+    expect(fixture.componentInstance.canReceive()).toBeFalse();
+    expect(fixture.componentInstance.order()?.status).toBe('PENDING_PAYMENT');
+  });
+  it('does not mark receipt successful when the backend saga fails', () => {
+    loadOrders(2, 'DISPATCHED'); tracking().flush(delivery); fixture.detectChanges();
+    fixture.componentInstance.receive();
+    http.expectOne(req => req.method === 'POST').flush({ message: 'Equipment service unavailable' }, { status: 409, statusText: 'Conflict' });
+    expect(fixture.componentInstance.receiptBusy()).toBeFalse();
+    expect(fixture.componentInstance.receiptError()).toContain('Equipment service unavailable');
+    expect(fixture.componentInstance.order()?.status).toBe('DISPATCHED');
+    http.expectNone(req => req.method === 'POST');
+  });
+  it('denies receipt when a previously authorized buyer becomes a provider', () => {
+    loadOrders(2, 'DISPATCHED'); tracking().flush(delivery); fixture.detectChanges();
+    session.set(new AuthenticatedUser({ id: '2', username: 'provider', token: 'test-provider-token', roles: ['ROLE_PROVIDER'], companyId: null, providerId: '7' }));
+    fixture.componentInstance.receive(); http.expectNone(req => req.method === 'POST');
+    expect(fixture.componentInstance.canReceive()).toBeFalse();
+  });
 
   it('shows real delivery status and dates without provider fleet or dispatch actions', () => {
     loadOrders();

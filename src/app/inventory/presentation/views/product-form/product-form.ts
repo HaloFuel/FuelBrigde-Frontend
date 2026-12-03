@@ -104,7 +104,7 @@ export class ProductForm {
     return this.fb.group({
       name: ['', [Validators.required, Validators.minLength(3)]],
       type: ['', Validators.required],
-      description: ['', [Validators.required, Validators.minLength(10)]],
+      description: [''],
       pricePerLiter: [0, [Validators.required, Validators.min(0.01)]],
       unit: ['LITERS', Validators.required],
       availableStock: [0, [Validators.required, Validators.min(0)]],

@@ -90,6 +90,10 @@
             @if (delivery.deliveredAt) { <p>{{ 'order-detail.delivered-at' | translate }}: {{ delivery.deliveredAt | date:'medium' }}</p> }
           } @else if (trackingUnavailable()) { <p>{{ 'tracking.unavailable' | translate }}</p> }
         </section>
+        @if (receiptError()) { <p role="alert">{{ receiptError() }}</p> }
+        @if (canReceive()) {
+          <button mat-raised-button (click)="receive()" [disabled]="receiptBusy()">{{ 'mvp.receive' | translate }}</button>
+        }
         <!-- Sin botón "Confirmar": en el backend una orden CONFIRMED ya no puede
              despacharse (dispatch exige PENDING), así que dejaba la orden sin salida.
              El avance PENDING → DISPATCHED lo hace la Saga al programar la entrega. -->

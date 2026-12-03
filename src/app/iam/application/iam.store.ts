@@ -168,19 +168,15 @@ export class IamStore {
   }
 
   /**
-   * Revoca el token en el backend y luego borra la sesión local. La sesión local se
+   * Borra la sesión local de inmediato y revoca el token capturado. La sesión local se
    * borra aunque la revocación falle (por ejemplo, si el servidor no responde).
    */
   signOut(): void {
-    const clearLocalSession = () => {
-      SessionStorage.clear();
-      this._session.set(null);
-    };
-    if (!this._session()) {
-      clearLocalSession();
-      return;
-    }
-    this.api.signOut().subscribe({ next: clearLocalSession, error: clearLocalSession });
+    const previous = this._session();
+    SessionStorage.clear();
+    this._session.set(null);
+    // Revoke the captured token without letting a late response clear a new login.
+    if (previous) this.api.signOut(previous.token).subscribe({ error: () => {} });
   }
 
   clearError(): void {

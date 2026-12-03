@@ -1,5 +1,8 @@
 <h1 class="title">{{ (isEdit ? 'request-form.edit-title' : 'request-form.create-title') | translate }}</h1>
 
+@if (productLoading()) { <p role="status">{{ 'product-catalog.loading' | translate }}</p> }
+@if (productError()) { <p role="alert">{{ productError() | translate }}</p> }
+@if (productName()) { <h2>{{ productName() }}</h2> }
 @if (store.error()) { <p class="error">{{ store.error() }}</p> }
 
 @if (canCreate()) {
@@ -66,7 +69,7 @@
 
   <div class="actions">
     <button mat-button type="button" (click)="cancel()">{{ 'request-form.cancel' | translate }}</button>
-    <button mat-raised-button color="primary" type="submit" [disabled]="form.invalid">
+    <button mat-raised-button color="primary" type="submit" [disabled]="form.invalid || store.loading() || productLoading()">
       {{ (isEdit ? 'request-form.update' : 'request-form.create') | translate }}
     </button>
   </div>

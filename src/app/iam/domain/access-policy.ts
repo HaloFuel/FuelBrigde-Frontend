@@ -13,6 +13,8 @@ export const ACCESS = {
   'ordering.review': PROVIDER_ROLES,
   'ordering.confirm': PROVIDER_ROLES,
   'ordering.cancel': BUSINESS_ROLES,
+  'ordering.receive': BUYER_ROLES,
+  'payments.manage': BUYER_ROLES,
   'fulfillment.manage': PROVIDER_ROLES,
   'reporting.sales': PROVIDER_ROLES,
   'reporting.purchases': BUYER_ROLES,

@@ -242,7 +242,7 @@ export class Dashboard {
   readonly amount = computed(() => this.current() ? this.data().amount : null);
   readonly pendingOrders = computed(() => this.orders().filter(o => o.status === 'PENDING').length);
   readonly activeOrders = computed(() => this.orders().filter(o => ['PENDING', 'CONFIRMED', 'DISPATCHED', 'PENDING_PAYMENT', 'IN_PROGRESS'].includes(o.status)));
-  readonly completedOrders = computed(() => this.orders().filter(o => o.status === 'DELIVERED').length);
+  readonly completedOrders = computed(() => this.orders().filter(o => ['DELIVERED', 'PENDING_PAYMENT', 'PAID'].includes(o.status)).length);
   readonly volumes = computed(() => {
     const totals = new Map<string, number>();
     let unknown = false;
@@ -290,7 +290,7 @@ export class Dashboard {
     return quantity.toLocaleString() + (unit ? ' ' + unit : ' (' + this.translate.instant('dashboard.unit-unavailable') + ')');
   }
   formatEta(order: Order): string {
-    if (order.status === 'DELIVERED') return this.translate.instant('dashboard.completed');
+    if (['DELIVERED', 'PENDING_PAYMENT', 'PAID'].includes(order.status)) return this.translate.instant('dashboard.completed');
     return order.scheduledDate ? new Date(order.scheduledDate + 'T00:00:00').toLocaleDateString(this.translate.getCurrentLang() === 'es' ? 'es-PE' : 'en-US') : '—';
   }
   getStatusClass(status: string): string { return status?.toLowerCase().replace('_', '-') ?? ''; }

@@ -96,8 +96,9 @@ export class IamApi extends BaseApi {
   }
 
   /** Revoca el JWT actual en el backend (el interceptor agrega el header Authorization). */
-  signOut(): Observable<void> {
-    return this.http.post<void>(signOutUrl, {}).pipe(catchError(toFriendlyError('Sign-out failed')));
+  signOut(token?: string): Observable<void> {
+    return this.http.post<void>(signOutUrl, {}, token ? { headers: { Authorization: `Bearer ${token}` } } : {})
+      .pipe(catchError(toFriendlyError('Sign-out failed')));
   }
 
   /** GET /buyer-companies: público, para ofrecer "unirme a una empresa existente" antes de iniciar sesión. */

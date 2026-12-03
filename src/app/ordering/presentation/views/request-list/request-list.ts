@@ -100,7 +100,7 @@ export class RequestList implements OnInit, AfterViewChecked {
   @ViewChild(MatSort) sort!: MatSort;
 
   dataSource = computed(() => {
-    const source = new MatTableDataSource(this.store.pendingRequests());
+    const source = new MatTableDataSource(this.store.requests());
 
     source.sort = this.sort;
     source.paginator = this.paginator;

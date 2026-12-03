@@ -144,8 +144,9 @@ export class FulfillmentStore {
       });
   }
 
-  loadVehicleById(vehicleId: string): void {
+  loadVehicleById(vehicleId: string, onSuccess?: () => void): void {
     if (!hasPermission(this.iam.session(), 'fulfillment.manage')) return;
+    this._selectedVehicle.set(null);
     this._isLoading.set(true);
     this._error.set('');
     this.api
@@ -156,6 +157,7 @@ export class FulfillmentStore {
           if (vehicle.providerId !== companyForRole(this.iam.session(), 'ROLE_PROVIDER')) { this._error.set('access.denied'); this._isLoading.set(false); return; }
           this._selectedVehicle.set(vehicle);
           this._isLoading.set(false);
+          onSuccess?.();
         },
         error: (err) => {
           this._error.set(err.message || 'Failed to load vehicle');
@@ -280,8 +282,9 @@ export class FulfillmentStore {
       });
   }
 
-  loadDriverById(driverId: string): void {
+  loadDriverById(driverId: string, onSuccess?: () => void): void {
     if (!hasPermission(this.iam.session(), 'fulfillment.manage')) return;
+    this._selectedDriver.set(null);
     this._isLoading.set(true);
     this._error.set('');
     this.api
@@ -292,6 +295,7 @@ export class FulfillmentStore {
           if (driver.providerId !== companyForRole(this.iam.session(), 'ROLE_PROVIDER')) { this._error.set('access.denied'); this._isLoading.set(false); return; }
           this._selectedDriver.set(driver);
           this._isLoading.set(false);
+          onSuccess?.();
         },
         error: (err) => {
           this._error.set(err.message || 'Failed to load driver');
@@ -395,7 +399,7 @@ export class FulfillmentStore {
    * y vehículo, reserva stock, despacha el pedido). Si falla, responde 404
    * o 409 con el motivo, que queda disponible en error().
    */
-  createDelivery(payload: CreateDeliveryPayload, onSuccess?: () => void): void {
+  createDelivery(payload: CreateDeliveryPayload, onSuccess?: () => void, onError?: () => void): void {
     if (!hasPermission(this.iam.session(), 'fulfillment.manage')) return;
     if (payload.providerId !== companyForRole(this.iam.session(), 'ROLE_PROVIDER')) return;
     this._isLoading.set(true);
@@ -406,7 +410,7 @@ export class FulfillmentStore {
       .createDelivery(payload).pipe(this.scope.request)
       .subscribe({
         next: (delivery) => {
-          if (delivery.providerId !== companyForRole(this.iam.session(), 'ROLE_PROVIDER')) { this._error.set('access.denied'); this._isLoading.set(false); return; }
+          if (delivery.providerId !== companyForRole(this.iam.session(), 'ROLE_PROVIDER')) { this._error.set('access.denied'); this._isLoading.set(false); onError?.(); return; }
           this._deliveryList.update((list) => [...list, delivery]);
           this._successMsg.set('Delivery scheduled successfully');
           this._isLoading.set(false);
@@ -414,6 +418,7 @@ export class FulfillmentStore {
         },
         error: (err) => {
           this._error.set(err.message || 'Failed to schedule delivery');
+          onError?.();
           this._isLoading.set(false);
         },
       });

@@ -1,4 +1,37 @@
 {
+  "mvp": {
+    "refresh": "Refresh",
+    "order": "Order",
+    "request": "Request fuel",
+    "assign-dispatch": "Assign and dispatch",
+    "dispatch-explanation": "Assigning a vehicle and driver reserves stock and dispatches the order.",
+    "assignment-invalid": "Select an available vehicle, driver, pending order and delivery date.",
+    "capacity-unit": "The vehicle must have sufficient capacity in the same unit as the request. Unknown units cannot be converted.",
+    "receive": "Confirm fuel received",
+    "product-invalid": "The product is unavailable, or its provider or unit no longer matches. Refresh the catalog and try again."
+  },
+  "payments": {
+    "title": "Payments",
+    "instructions": "Record the payment agreed outside FuelBridge. This screen does not charge cards or transfer money. Complete the record with the actual transaction reference after confirming receipt.",
+    "method": "Payment method",
+    "register": "Register payment",
+    "reference": "Actual transaction reference",
+    "complete": "Confirm recorded payment",
+    "after-receipt": "Payment can be completed after the buyer confirms receipt.",
+    "empty": "No payments registered.",
+    "methods": {
+      "BANK_TRANSFER": "Bank transfer",
+      "CREDIT_CARD": "Credit card",
+      "DEBIT_CARD": "Debit card",
+      "CASH": "Cash"
+    },
+    "status": {
+      "PENDING": "Pending",
+      "COMPLETED": "Completed",
+      "FAILED": "Failed",
+      "REFUNDED": "Refunded"
+    }
+  },
   "tracking": { "title": "Delivery tracking", "scheduled": "Scheduled delivery", "unavailable": "Delivery tracking is currently unavailable." },
   "nav": {
     "purchase-reports": "Purchase reports",

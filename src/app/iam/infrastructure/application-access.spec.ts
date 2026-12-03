@@ -105,5 +105,18 @@ describe('Application role and company route permissions', () => {
     const provider = login('ROLE_PROVIDER');
     expect(hasPermission(provider, 'ordering.create')).toBeFalse();
     expect(hasPermission(provider, 'ordering.review')).toBeTrue();
+    expect(hasPermission(buyer, 'ordering.receive')).toBeTrue();
+    expect(hasPermission(buyer, 'payments.manage')).toBeTrue();
+    expect(hasPermission(provider, 'ordering.receive')).toBeFalse();
+    expect(hasPermission(provider, 'payments.manage')).toBeFalse();
+  });
+  it('allows buyer payments and rejects provider direct access', async () => {
+    login('ROLE_BUYER');
+    const harness = await RouterTestingHarness.create('/payments');
+    expect(TestBed.inject(Router).url).toBe('/payments');
+    login('ROLE_PROVIDER');
+    await harness.navigateByUrl('/dashboard');
+    await harness.navigateByUrl('/payments');
+    expect(TestBed.inject(Router).url).toBe('/dashboard');
   });
 });

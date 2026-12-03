@@ -69,6 +69,13 @@ describe('Dashboard business role metrics', () => {
     expect(fixture.componentInstance.amount()).toBe(75);
   });
 
+  it('counts received orders in the actual pending-payment and paid states', () => {
+    fixture.detectChanges();
+    complete('ROLE_BUYER', [{ ...order, status: 'PENDING_PAYMENT' }, { ...order, id: 43, status: 'PAID' }]);
+    expect(fixture.componentInstance.completedOrders()).toBe(2);
+    expect(fixture.componentInstance.formatEta(fixture.componentInstance.orders()[0])).toBe('dashboard.completed');
+  });
+
   it('keeps units separate, excludes cancelled orders and does not guess missing units', () => {
     fixture.detectChanges();
     complete('ROLE_BUYER', [order, { ...order, id: 43, requestId: 11, requestedQuantity: 30, status: 'DELIVERED' }, { ...order, id: 44, requestId: 12 }, { ...order, id: 45, status: 'CANCELLED' }],

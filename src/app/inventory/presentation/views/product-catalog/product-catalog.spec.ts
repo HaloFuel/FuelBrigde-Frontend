@@ -5,6 +5,7 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { InventoryStore } from '../../../application/inventory.store';
 import { ProductResource } from '../../../infrastructure/product-response';
 import { ProductCatalog } from './product-catalog';
+import { provideRouter } from '@angular/router';
 
 describe('ProductCatalog request states', () => {
   let fixture: ComponentFixture<ProductCatalog>;
@@ -17,7 +18,7 @@ describe('ProductCatalog request states', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [ProductCatalog],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideTranslateService()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideTranslateService(), provideRouter([])],
     });
     http = TestBed.inject(HttpTestingController);
     spyOn(console, 'error');

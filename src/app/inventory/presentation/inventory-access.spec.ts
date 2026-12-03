@@ -151,6 +151,54 @@ describe('Inventory route authorization', () => {
     http.expectNone((req) => req.method !== 'GET');
   });
 
+  it('allows stock editing when the real product resource has no description', async () => {
+    login(['ROLE_PROVIDER']);
+    const harness = await RouterTestingHarness.create('/inventory/product-form/42');
+    http.expectOne(req => req.url.endsWith('/fuel-products/42')).flush(product);
+    harness.detectChanges();
+    const stock = harness.routeNativeElement!.querySelector<HTMLInputElement>('[formControlName="availableStock"]')!;
+    stock.value = '50'; stock.dispatchEvent(new Event('input'));
+    harness.routeNativeElement!.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    const update = http.expectOne(req => req.method === 'PUT');
+    expect(update.request.body.availableStock).toBe(50);
+    expect(update.request.body.pricePerUnit).toBe(5);
+    expect(update.request.body.unit).toBe('LITERS');
+    expect(update.request.body.description).toBeUndefined();
+    const navigation = firstValueFrom(TestBed.inject(Router).events.pipe(filter(event => event instanceof NavigationEnd)));
+    update.flush({ ...product, availableStock: 50 });
+    await navigation;
+    http.match(req => req.method === 'GET').forEach(req => req.flush([product]));
+    expect(TestBed.inject(Router).url).toBe('/inventory/product-inventory');
+  });
+
+  it('prefills a catalog selection from the actual product and preserves gallon pricing units', async () => {
+    login(['ROLE_BUYER']);
+    const harness = await RouterTestingHarness.create('/ordering/request-form?productId=42');
+    http.match(req => req.method === 'GET' && !req.url.includes('/fuel-products')).forEach(req => req.flush([]));
+    http.expectOne(req => req.url.endsWith('/fuel-products/42')).flush({ ...product, unit: 'GALLONS' });
+    const form = harness.routeDebugElement!.query(By.directive(RequestForm)).componentInstance as RequestForm;
+    expect(form.form.getRawValue()).toEqual(jasmine.objectContaining({ providerId: '7', productId: '42', unit: 'GALLONS' }));
+    expect(form.form.controls.unit.disabled).toBeTrue();
+    form.form.patchValue({ quantity: 100, desiredDeliveryDate: new Date(2027, 0, 10), deliveryAddress: 'Av. Industrial 123, Lima' });
+    form.submit();
+    http.expectOne(req => req.url.endsWith('/fuel-products/42')).flush({ ...product, unit: 'GALLONS' });
+    const post = http.expectOne(req => req.method === 'POST');
+    expect(post.request.body.unit).toBe('GALLONS'); expect(post.request.body.quantity).toBe(100);
+    post.flush({ message: 'Unavailable' }, { status: 409, statusText: 'Conflict' });
+    expect(form.store.error()).toContain('Unavailable');
+  });
+
+  it('rejects a manually entered incompatible unit without submitting or converting quantities', async () => {
+    login(['ROLE_BUYER']);
+    const harness = await RouterTestingHarness.create('/ordering/request-form');
+    http.match(req => req.method === 'GET').forEach(req => req.flush([]));
+    const form = harness.routeDebugElement!.query(By.directive(RequestForm)).componentInstance as RequestForm;
+    form.form.patchValue({ providerId: '7', productId: '42', unit: 'LITERS', quantity: 100, desiredDeliveryDate: new Date(2027, 0, 10), deliveryAddress: 'Av. Industrial 123, Lima' });
+    form.submit();
+    http.expectOne(req => req.url.endsWith('/fuel-products/42')).flush({ ...product, unit: 'GALLONS' });
+    expect(form.productError()).toBe('mvp.product-invalid'); http.expectNone(req => req.method === 'POST');
+  });
+
   it('keeps the buyer fuel-request flow working with catalog product and provider IDs', async () => {
     login(['ROLE_BUYER']);
     const harness = await RouterTestingHarness.create('/ordering/request-form');
@@ -163,6 +211,7 @@ describe('Inventory route authorization', () => {
       desiredDeliveryDate: new Date(2027, 0, 10), deliveryAddress: 'Av. Industrial 123, Lima',
     });
     form.submit();
+    http.expectOne(req => req.url.endsWith('/fuel-products/42')).flush(product);
     const request = http.expectOne((req) => req.method === 'POST' && req.url.endsWith('/fuel-requests'));
     expect(request.request.body).toEqual({
       buyerCompanyId: 2, providerId: 7, fuelProductId: 42, quantity: 100,
