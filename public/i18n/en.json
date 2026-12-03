@@ -2,6 +2,7 @@
   "nav": {
     "dashboard": "Dashboard",
     "inventory": "Inventory",
+    "catalog": "Catalog",
     "ordering": "Orders",
     "fulfillment": "Fulfillment",
     "notifications": "Notifications",
@@ -67,6 +68,20 @@
       "price": "Price per Liter",
       "unit": "Unit",
       "status": "Status"
+    }
+  },
+  "product-catalog": {
+    "refresh": "Refresh products",
+    "title": "Product Catalog",
+    "subtitle": "Fuel products available to order",
+    "empty": "No products available",
+    "fields": {
+      "id": "Product ID",
+      "name": "Product Name",
+      "type": "Fuel Type",
+      "price": "Price per Liter",
+      "unit": "Unit",
+      "provider": "Provider"
     }
   },
   "product-form": {

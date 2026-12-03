@@ -2,6 +2,7 @@
   "nav": {
     "dashboard": "Tablero",
     "inventory": "Inventario",
+    "catalog": "Catálogo",
     "ordering": "Pedidos",
     "fulfillment": "Despacho",
     "notifications": "Notificaciones",
@@ -67,6 +68,20 @@
       "price": "Precio por Litro",
       "unit": "Unidad",
       "status": "Estado"
+    }
+  },
+  "product-catalog": {
+    "refresh": "Actualizar productos",
+    "title": "Catálogo de Productos",
+    "subtitle": "Productos de combustible disponibles para pedir",
+    "empty": "No hay productos disponibles",
+    "fields": {
+      "id": "ID del producto",
+      "name": "Nombre del Producto",
+      "type": "Tipo de Combustible",
+      "price": "Precio por Litro",
+      "unit": "Unidad",
+      "provider": "Proveedor"
     }
   },
   "product-form": {

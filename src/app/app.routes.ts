@@ -1,6 +1,8 @@
 import { Routes } from '@angular/router';
 import { Home } from './shared/presentation/views/home/home';
 import { authGuard } from './iam/infrastructure/auth.guard';
+import { roleGuard } from './iam/infrastructure/role.guard';
+import { INVENTORY_MANAGEMENT_ROLES, PRODUCT_CATALOG_ROLES } from './inventory/domain/inventory-access';
 
 const about = () => import('./shared/presentation/views/about/about').then((m) => m.About);
 
@@ -9,6 +11,9 @@ const pageNotFound = () =>
 
 const inventoryRoutes = () =>
   import('./inventory/presentation/inventory-routes').then((m) => m.inventoryRoutes);
+
+const catalogRoutes = () =>
+  import('./inventory/presentation/catalog-routes').then((m) => m.catalogRoutes);
 
 const fulfillmentRoutes = () =>
   import('./fulfillment/presentation/fulfillment-routes').then((m) => m.fulfillmentRoutes);
@@ -33,7 +38,18 @@ export const routes: Routes = [
   { path: 'home', component: Home, title: `Home - ${baseTitle}` },
   { path: 'about', loadComponent: about, title: `About - ${baseTitle}` },
   { path: 'iam', loadChildren: iamRoutes },
-  { path: 'inventory', loadChildren: inventoryRoutes, canActivate: [authGuard] },
+  // La gestión de inventario (crear/editar/eliminar productos) es exclusiva del proveedor dueño.
+  {
+    path: 'inventory', loadChildren: inventoryRoutes,
+    canActivate: [authGuard, roleGuard(INVENTORY_MANAGEMENT_ROLES)],
+    canActivateChild: [roleGuard(INVENTORY_MANAGEMENT_ROLES)],
+  },
+  // Catálogo de solo lectura para que un comprador vea productos disponibles al armar un pedido.
+  {
+    path: 'catalog', loadChildren: catalogRoutes,
+    canActivate: [authGuard, roleGuard(PRODUCT_CATALOG_ROLES)],
+    canActivateChild: [roleGuard(PRODUCT_CATALOG_ROLES)],
+  },
   { path: 'fulfillment', loadChildren: fulfillmentRoutes, canActivate: [authGuard] },
   { path: 'dashboard', loadChildren: dashboardRoutes, canActivate: [authGuard] },
   { path: 'ordering', loadChildren: orderingRoutes, canActivate: [authGuard] },
