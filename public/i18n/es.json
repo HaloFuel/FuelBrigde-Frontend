@@ -272,7 +272,10 @@
     "assigned": "Asignado",
     "in_transit": "En Tránsito",
     "delivered": "Entregado",
-    "cancelled": "Cancelado"
+    "cancelled": "Cancelado",
+    "scheduled": "Programada",
+    "dispatched": "Despachada",
+    "failed": "Fallida"
   },
   "request-list": {
     "title": "Solicitudes de Combustible",

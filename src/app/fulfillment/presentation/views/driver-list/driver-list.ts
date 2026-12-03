@@ -9,6 +9,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { RouterModule } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { FulfillmentStore } from '../../../application/fulfillment.store';
+import { IamStore } from '../../../../iam/application/iam.store';
 
 /**
  * @summary Vista de lista de conductores.
@@ -34,9 +35,7 @@ import { FulfillmentStore } from '../../../application/fulfillment.store';
 })
 export class DriverList implements OnInit {
   protected readonly store = inject(FulfillmentStore);
-
-  // TODO: Reemplazar con providerId real de IAM cuando se implemente
-  private readonly TEMP_PROVIDER_ID = '1';
+  private readonly iam = inject(IamStore);
 
   protected readonly displayedColumns: string[] = [
     'fullName',
@@ -48,19 +47,19 @@ export class DriverList implements OnInit {
   ];
 
   ngOnInit(): void {
-    this.store.loadDriversByProvider(this.TEMP_PROVIDER_ID);
+    this.store.loadDriversByProvider(this.iam.providerId() ?? '');
   }
 
   protected onRefresh(): void {
-    this.store.loadDriversByProvider(this.TEMP_PROVIDER_ID);
+    this.store.loadDriversByProvider(this.iam.providerId() ?? '');
   }
 
   protected onShowAvailable(): void {
-    this.store.loadAvailableDrivers(this.TEMP_PROVIDER_ID);
+    this.store.loadAvailableDrivers(this.iam.providerId() ?? '');
   }
 
   protected onShowAll(): void {
-    this.store.loadDriversByProvider(this.TEMP_PROVIDER_ID);
+    this.store.loadDriversByProvider(this.iam.providerId() ?? '');
   }
 
   protected onDelete(driverId: string): void {

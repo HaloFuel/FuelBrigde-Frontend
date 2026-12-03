@@ -1,9 +1,9 @@
 import { Injectable, signal, computed } from '@angular/core';
 import { retry } from 'rxjs';
 import { FulfillmentApi } from '../infrastructure/fulfillment-api';
-import { Vehicle } from '../domain/model/vehicle.entity';
-import { Driver } from '../domain/model/driver.entity';
-import { Delivery } from '../domain/model/delivery.entity';
+import { Vehicle, CreateVehiclePayload, UpdateVehiclePayload } from '../domain/model/vehicle.entity';
+import { Driver, CreateDriverPayload, UpdateDriverPayload } from '../domain/model/driver.entity';
+import { Delivery, CreateDeliveryPayload } from '../domain/model/delivery.entity';
 
 /**
  * @summary Store de estado para el BC Fulfillment.
@@ -43,10 +43,6 @@ export class FulfillmentStore {
     this._vehicleList().filter((vehicle) => vehicle.status === 'IN_ROUTE'),
   );
 
-  public readonly vehiclesInMaintenance = computed(() =>
-    this._vehicleList().filter((vehicle) => vehicle.status === 'MAINTENANCE'),
-  );
-
   public readonly availableDrivers = computed(() =>
     this._driverList().filter((driver) => driver.status === 'AVAILABLE'),
   );
@@ -57,7 +53,7 @@ export class FulfillmentStore {
 
   public readonly activeDeliveries = computed(() =>
     this._deliveryList().filter(
-      (delivery) => delivery.status === 'ASSIGNED' || delivery.status === 'IN_TRANSIT',
+      (delivery) => delivery.status === 'SCHEDULED' || delivery.status === 'DISPATCHED',
     ),
   );
 
@@ -110,13 +106,13 @@ export class FulfillmentStore {
       });
   }
 
-  registerVehicle(request: Omit<Vehicle, 'id' | 'createdAt'>, onSuccess?: () => void): void {
+  registerVehicle(payload: CreateVehiclePayload, onSuccess?: () => void): void {
     this._isLoading.set(true);
     this._error.set('');
     this._successMsg.set('');
 
     this.api
-      .registerVehicle(request)
+      .registerVehicle(payload)
       .pipe(retry(2))
       .subscribe({
         next: (vehicle) => {
@@ -150,11 +146,15 @@ export class FulfillmentStore {
       });
   }
 
-  updateVehicle(vehicleId: string, request: Partial<Omit<Vehicle, 'id' | 'providerId' | 'createdAt'>>, onSuccess?: () => void): void {
+  /**
+   * El backend edita con PUT (reemplaza el vehículo completo); se envían
+   * todos los campos del formulario.
+   */
+  updateVehicle(vehicleId: string, payload: UpdateVehiclePayload, onSuccess?: () => void): void {
     this._isLoading.set(true);
     this._error.set('');
     this.api
-      .updateVehicle(vehicleId, request)
+      .updateVehicle(vehicleId, payload)
       .pipe(retry(2))
       .subscribe({
         next: (vehicle) => {
@@ -184,30 +184,6 @@ export class FulfillmentStore {
         },
         error: (err) => {
           this._error.set(err.message || 'Failed to delete vehicle');
-          this._isLoading.set(false);
-        },
-      });
-  }
-
-  updateVehicleStatus(vehicleId: string, request: Pick<Vehicle, 'status'>): void {
-    this._isLoading.set(true);
-    this._error.set('');
-
-    this.api
-      .updateVehicleStatus(vehicleId, request)
-      .pipe(retry(2))
-      .subscribe({
-        next: (updatedVehicle) => {
-          setTimeout(() => {
-            this._vehicleList.update((list) =>
-              list.map((v) => (v.id === vehicleId ? updatedVehicle : v)),
-            );
-            this._successMsg.set('Vehicle status updated successfully');
-            this._isLoading.set(false);
-          }, 100);
-        },
-        error: (err) => {
-          this._error.set(err.message || 'Failed to update vehicle status');
           this._isLoading.set(false);
         },
       });
@@ -256,13 +232,13 @@ export class FulfillmentStore {
       });
   }
 
-  registerDriver(request: Omit<Driver, 'id' | 'createdAt'>, onSuccess?: () => void): void{
+  registerDriver(payload: CreateDriverPayload, onSuccess?: () => void): void {
     this._isLoading.set(true);
     this._error.set('');
     this._successMsg.set('');
 
     this.api
-      .registerDriver(request)
+      .registerDriver(payload)
       .pipe(retry(2))
       .subscribe({
         next: (driver) => {
@@ -296,11 +272,15 @@ export class FulfillmentStore {
       });
   }
 
-  updateDriver(driverId: string, request: Partial<Omit<Driver, 'id' | 'providerId' | 'createdAt'>>, onSuccess?: () => void): void {
+  /**
+   * El backend edita con PUT (reemplaza el conductor completo); se envían
+   * todos los campos del formulario.
+   */
+  updateDriver(driverId: string, payload: UpdateDriverPayload, onSuccess?: () => void): void {
     this._isLoading.set(true);
     this._error.set('');
     this.api
-      .updateDriver(driverId, request)
+      .updateDriver(driverId, payload)
       .pipe(retry(2))
       .subscribe({
         next: (driver) => {
@@ -330,30 +310,6 @@ export class FulfillmentStore {
         },
         error: (err) => {
           this._error.set(err.message || 'Failed to delete driver');
-          this._isLoading.set(false);
-        },
-      });
-  }
-
-  updateDriverStatus(driverId: string, request: Pick<Driver, 'status'>): void {
-    this._isLoading.set(true);
-    this._error.set('');
-
-    this.api
-      .updateDriverStatus(driverId, request)
-      .pipe(retry(2))
-      .subscribe({
-        next: (updatedDriver) => {
-          setTimeout(() => {
-            this._driverList.update((list) =>
-              list.map((d) => (d.id === driverId ? updatedDriver : d)),
-            );
-            this._successMsg.set('Driver status updated successfully');
-            this._isLoading.set(false);
-          }, 100);
-        },
-        error: (err) => {
-          this._error.set(err.message || 'Failed to update driver status');
           this._isLoading.set(false);
         },
       });
@@ -400,49 +356,90 @@ export class FulfillmentStore {
       });
   }
 
-  assignResources(request: Omit<Delivery, 'id' | 'status' | 'actualDeliveryDate' | 'createdAt'>): void{
+  /**
+   * POST /deliveries ejecuta la Saga completa del backend (valida conductor
+   * y vehículo, reserva stock, despacha el pedido). Si falla, responde 404
+   * o 409 con el motivo, que queda disponible en error().
+   */
+  createDelivery(payload: CreateDeliveryPayload, onSuccess?: () => void): void {
     this._isLoading.set(true);
     this._error.set('');
     this._successMsg.set('');
 
     this.api
-      .assignResources(request)
-      .pipe(retry(2))
+      .createDelivery(payload)
       .subscribe({
         next: (delivery) => {
-          setTimeout(() => {
-            this._deliveryList.update((list) => [...list, delivery]);
-            this._successMsg.set('Resources assigned successfully');
-            this._isLoading.set(false);
-          }, 100);
+          this._deliveryList.update((list) => [...list, delivery]);
+          this._successMsg.set('Delivery scheduled successfully');
+          this._isLoading.set(false);
+          onSuccess?.();
         },
         error: (err) => {
-          this._error.set(err.message || 'Failed to assign resources');
+          this._error.set(err.message || 'Failed to schedule delivery');
           this._isLoading.set(false);
         },
       });
   }
 
-  executeDispatch(deliveryId: string, request: Partial<Pick<Delivery, 'status' | 'actualDeliveryDate' | 'notes'>>): void{
+  dispatchDelivery(deliveryId: string, onSuccess?: () => void): void {
     this._isLoading.set(true);
     this._error.set('');
     this._successMsg.set('');
 
     this.api
-      .executeDispatch(deliveryId, request)
-      .pipe(retry(2))
+      .dispatchDelivery(deliveryId)
       .subscribe({
         next: (delivery) => {
-          setTimeout(() => {
-            this._deliveryList.update((list) =>
-              list.map((d) => (d.id === deliveryId ? delivery : d)),
-            );
-            this._successMsg.set('Dispatch executed successfully');
-            this._isLoading.set(false);
-          }, 100);
+          this._deliveryList.update((list) => list.map((d) => (d.id === deliveryId ? delivery : d)));
+          this._successMsg.set('Delivery dispatched successfully');
+          this._isLoading.set(false);
+          onSuccess?.();
         },
         error: (err) => {
-          this._error.set(err.message || 'Failed to execute dispatch');
+          this._error.set(err.message || 'Failed to dispatch delivery');
+          this._isLoading.set(false);
+        },
+      });
+  }
+
+  completeDelivery(deliveryId: string, onSuccess?: () => void): void {
+    this._isLoading.set(true);
+    this._error.set('');
+    this._successMsg.set('');
+
+    this.api
+      .completeDelivery(deliveryId)
+      .subscribe({
+        next: (delivery) => {
+          this._deliveryList.update((list) => list.map((d) => (d.id === deliveryId ? delivery : d)));
+          this._successMsg.set('Delivery completed successfully');
+          this._isLoading.set(false);
+          onSuccess?.();
+        },
+        error: (err) => {
+          this._error.set(err.message || 'Failed to complete delivery');
+          this._isLoading.set(false);
+        },
+      });
+  }
+
+  failDelivery(deliveryId: string, reason: string, onSuccess?: () => void): void {
+    this._isLoading.set(true);
+    this._error.set('');
+    this._successMsg.set('');
+
+    this.api
+      .failDelivery(deliveryId, reason)
+      .subscribe({
+        next: (delivery) => {
+          this._deliveryList.update((list) => list.map((d) => (d.id === deliveryId ? delivery : d)));
+          this._successMsg.set('Delivery marked as failed');
+          this._isLoading.set(false);
+          onSuccess?.();
+        },
+        error: (err) => {
+          this._error.set(err.message || 'Failed to register delivery failure');
           this._isLoading.set(false);
         },
       });

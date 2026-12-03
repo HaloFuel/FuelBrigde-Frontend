@@ -1,44 +1,56 @@
-import { BaseAssembler } from '../../shared/infrastructure/base-assembler';
-import { Vehicle } from '../domain/model/vehicle.entity';
-import { VehicleResource, VehiclesResponse } from './vehicle-response';
+import { CreateVehiclePayload, UpdateVehiclePayload, Vehicle } from '../domain/model/vehicle.entity';
+import { VehicleResource } from './vehicle-response';
 
 /**
  * @summary Assembler para transformar vehículos entre capas.
- * @remarks Convierte VehicleResource ↔ Vehicle entity.
+ * @remarks Traduce entre el recurso real del backend (VehicleResource, con
+ * ids numéricos) y la entidad de dominio Vehicle de la pantalla (ids string).
+ * createdAt no existe en el backend: queda vacío.
  * @author FuelBridge Platform
  */
-export class VehicleAssembler
-  implements BaseAssembler<Vehicle, VehicleResource, VehiclesResponse>
-{
-  toEntitiesFromResponse(response: VehiclesResponse): Vehicle[] {
-    return response.vehicles.map((resource) => this.toEntityFromResource(resource));
-  }
-
+export class VehicleAssembler {
   toEntityFromResource(resource: VehicleResource): Vehicle {
     return new Vehicle({
-      id: resource.id,
-      providerId: resource.providerId,
+      id: String(resource.id),
+      providerId: String(resource.providerId),
       licensePlate: resource.licensePlate,
-      model: resource.model,
       brand: resource.brand,
+      model: resource.model,
       capacity: resource.capacity,
       unit: resource.unit,
       status: resource.status,
-      createdAt: resource.createdAt,
+      createdAt: '',
     });
   }
 
-  toResourceFromEntity(entity: Vehicle): VehicleResource {
+  toEntitiesFromResources(resources: VehicleResource[]): Vehicle[] {
+    return resources.map((resource) => this.toEntityFromResource(resource));
+  }
+
+  toCreateBodyFromPayload(payload: CreateVehiclePayload): Partial<VehicleResource> {
     return {
-      id: entity.id,
-      providerId: entity.providerId,
-      licensePlate: entity.licensePlate,
-      model: entity.model,
-      brand: entity.brand,
-      capacity: entity.capacity,
-      unit: entity.unit,
-      status: entity.status,
-      createdAt: entity.createdAt,
-    } as VehicleResource;
+      providerId: Number(payload.providerId),
+      licensePlate: payload.licensePlate,
+      brand: payload.brand,
+      model: payload.model,
+      capacity: payload.capacity,
+      unit: payload.unit,
+      status: payload.status,
+    };
+  }
+
+  /**
+   * El backend edita con PUT (reemplaza el vehículo completo); providerId
+   * se omite para que el backend conserve el proveedor actual.
+   */
+  toUpdateBodyFromPayload(payload: UpdateVehiclePayload): Partial<VehicleResource> {
+    return {
+      licensePlate: payload.licensePlate,
+      brand: payload.brand,
+      model: payload.model,
+      capacity: payload.capacity,
+      unit: payload.unit,
+      status: payload.status,
+    };
   }
 }

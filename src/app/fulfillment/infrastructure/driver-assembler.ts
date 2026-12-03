@@ -1,44 +1,56 @@
-import { BaseAssembler } from '../../shared/infrastructure/base-assembler';
-import { Driver } from '../domain/model/driver.entity';
-import { DriverResource, DriversResponse } from './driver-response';
+import { CreateDriverPayload, Driver, UpdateDriverPayload } from '../domain/model/driver.entity';
+import { DriverResource } from './driver-response';
 
 /**
  * @summary Assembler para transformar conductores entre capas.
- * @remarks Convierte DriverResource ↔ Driver entity.
+ * @remarks Traduce entre el recurso real del backend (DriverResource, con
+ * ids numéricos) y la entidad de dominio Driver de la pantalla (ids string).
+ * createdAt no existe en el backend: queda vacío.
  * @author FuelBridge Platform
  */
-export class DriverAssembler
-  implements BaseAssembler<Driver, DriverResource, DriversResponse>
-{
-  toEntitiesFromResponse(response: DriversResponse): Driver[] {
-    return response.drivers.map((resource) => this.toEntityFromResource(resource));
-  }
-
+export class DriverAssembler {
   toEntityFromResource(resource: DriverResource): Driver {
     return new Driver({
-      id: resource.id,
-      providerId: resource.providerId,
+      id: String(resource.id),
+      providerId: String(resource.providerId),
       firstName: resource.firstName,
       lastName: resource.lastName,
       licenseNumber: resource.licenseNumber,
       phoneNumber: resource.phoneNumber,
       email: resource.email,
       status: resource.status,
-      createdAt: resource.createdAt,
+      createdAt: '',
     });
   }
 
-  toResourceFromEntity(entity: Driver): DriverResource {
+  toEntitiesFromResources(resources: DriverResource[]): Driver[] {
+    return resources.map((resource) => this.toEntityFromResource(resource));
+  }
+
+  toCreateBodyFromPayload(payload: CreateDriverPayload): Partial<DriverResource> {
     return {
-      id: entity.id,
-      providerId: entity.providerId,
-      firstName: entity.firstName,
-      lastName: entity.lastName,
-      licenseNumber: entity.licenseNumber,
-      phoneNumber: entity.phoneNumber,
-      email: entity.email,
-      status: entity.status,
-      createdAt: entity.createdAt,
-    } as DriverResource;
+      providerId: Number(payload.providerId),
+      firstName: payload.firstName,
+      lastName: payload.lastName,
+      licenseNumber: payload.licenseNumber,
+      phoneNumber: payload.phoneNumber,
+      email: payload.email,
+      status: payload.status,
+    };
+  }
+
+  /**
+   * El backend edita con PUT (reemplaza el conductor completo); providerId
+   * se omite para que el backend conserve el proveedor actual.
+   */
+  toUpdateBodyFromPayload(payload: UpdateDriverPayload): Partial<DriverResource> {
+    return {
+      firstName: payload.firstName,
+      lastName: payload.lastName,
+      licenseNumber: payload.licenseNumber,
+      phoneNumber: payload.phoneNumber,
+      email: payload.email,
+      status: payload.status,
+    };
   }
 }

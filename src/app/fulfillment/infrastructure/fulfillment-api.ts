@@ -3,9 +3,9 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { BaseApi } from '../../shared/infrastructure/base-api';
 
-import { Vehicle } from '../domain/model/vehicle.entity';
-import { Driver } from '../domain/model/driver.entity';
-import { Delivery } from '../domain/model/delivery.entity';
+import { Vehicle, CreateVehiclePayload, UpdateVehiclePayload } from '../domain/model/vehicle.entity';
+import { Driver, CreateDriverPayload, UpdateDriverPayload } from '../domain/model/driver.entity';
+import { Delivery, CreateDeliveryPayload } from '../domain/model/delivery.entity';
 
 import { VehicleApiEndpoint } from './vehicle-api-endpoint';
 import { DriverApiEndpoint } from './driver-api-endpoint';
@@ -40,23 +40,16 @@ export class FulfillmentApi extends BaseApi {
     return this._vehicleEndpoint.getAvailableVehicles(providerId);
   }
 
-  registerVehicle(request: Omit<Vehicle, 'id' | 'createdAt'>): Observable<Vehicle> {
-    return this._vehicleEndpoint.registerVehicle(request);
-  }
-
-  updateVehicleStatus(vehicleId: string, request: Pick<Vehicle, 'status'>): Observable<Vehicle> {
-    return this._vehicleEndpoint.updateVehicleStatus(vehicleId, request);
-  }
-
   getVehicleById(vehicleId: string): Observable<Vehicle> {
     return this._vehicleEndpoint.getById(vehicleId);
   }
 
-  updateVehicle(
-    vehicleId: string,
-    request: Partial<Omit<Vehicle, 'id' | 'providerId' | 'createdAt'>>
-  ): Observable<Vehicle> {
-    return this._vehicleEndpoint.updateVehicle(vehicleId, request);
+  registerVehicle(payload: CreateVehiclePayload): Observable<Vehicle> {
+    return this._vehicleEndpoint.registerVehicle(payload);
+  }
+
+  updateVehicle(vehicleId: string, payload: UpdateVehiclePayload): Observable<Vehicle> {
+    return this._vehicleEndpoint.updateVehicle(vehicleId, payload);
   }
 
   deleteVehicle(vehicleId: string): Observable<void> {
@@ -72,23 +65,16 @@ export class FulfillmentApi extends BaseApi {
     return this._driverEndpoint.getAvailableDrivers(providerId);
   }
 
-  registerDriver(request: Omit<Driver, 'id' | 'createdAt'>): Observable<Driver> {
-    return this._driverEndpoint.registerDriver(request);
-  }
-
-  updateDriverStatus(driverId: string, request: Pick<Driver, 'status'>): Observable<Driver> {
-    return this._driverEndpoint.updateDriverStatus(driverId, request);
-  }
-
   getDriverById(driverId: string): Observable<Driver> {
     return this._driverEndpoint.getById(driverId);
   }
 
-  updateDriver(
-    driverId: string,
-    request: Partial<Omit<Driver, 'id' | 'providerId' | 'createdAt'>>
-  ): Observable<Driver> {
-    return this._driverEndpoint.updateDriver(driverId, request);
+  registerDriver(payload: CreateDriverPayload): Observable<Driver> {
+    return this._driverEndpoint.registerDriver(payload);
+  }
+
+  updateDriver(driverId: string, payload: UpdateDriverPayload): Observable<Driver> {
+    return this._driverEndpoint.updateDriver(driverId, payload);
   }
 
   deleteDriver(driverId: string): Observable<void> {
@@ -101,16 +87,22 @@ export class FulfillmentApi extends BaseApi {
   }
 
   getDeliveryByOrder(orderId: string): Observable<Delivery> {
-    return this._deliveryEndpoint.getDeliveryByOrder(orderId);
+    return this._deliveryEndpoint.getByOrder(orderId);
   }
 
-  assignResources(
-    request: Omit<Delivery, 'id' | 'status' | 'actualDeliveryDate' | 'createdAt'>
-  ): Observable<Delivery> {
-    return this._deliveryEndpoint.assignResources(request);
+  createDelivery(payload: CreateDeliveryPayload): Observable<Delivery> {
+    return this._deliveryEndpoint.createDelivery(payload);
   }
 
-  executeDispatch(deliveryId: string, request: any): Observable<Delivery> {
-    return this._deliveryEndpoint.executeDispatch(deliveryId, request);
+  dispatchDelivery(deliveryId: string): Observable<Delivery> {
+    return this._deliveryEndpoint.dispatchDelivery(deliveryId);
+  }
+
+  completeDelivery(deliveryId: string): Observable<Delivery> {
+    return this._deliveryEndpoint.completeDelivery(deliveryId);
+  }
+
+  failDelivery(deliveryId: string, reason: string): Observable<Delivery> {
+    return this._deliveryEndpoint.failDelivery(deliveryId, reason);
   }
 }
