@@ -21,9 +21,8 @@ export const environment = {
   fulfillmentVehiclesEndpointPath: '/vehicles',
   fulfillmentDriversEndpointPath: '/drivers',
   fulfillmentDeliveriesEndpointPath: '/deliveries',
-  // Payment (Transacciones y Pagos)
-  paymentTransactionsEndpointPath: '/payment/transactions',
-  paymentPaymentsEndpointPath: '/payment/payments',
+  // Payment (Pagos): el servicio de Payment expone /api/v1/payments
+  paymentPaymentsEndpointPath: '/payments',
   // Notification (Notificaciones)
   notificationEndpointPath: '/notifications',
   // Reporting (Analytics)
