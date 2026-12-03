@@ -14,30 +14,22 @@
       </mat-button-toggle-group>
 
       @if (isRegisterMode()) {
-        <div class="role-toggle">
-          <button
-            type="button"
-            mat-stroked-button
-            [disabled]="isLoading()"
-            [attr.aria-pressed]="selectedRole() === 'ROLE_BUYER'"
-            [color]="selectedRole() === 'ROLE_BUYER' ? 'primary' : undefined"
-            (click)="pickRole('ROLE_BUYER')"
-          >
+        <mat-button-toggle-group
+          class="role-toggle"
+          [value]="selectedRole()"
+          [disabled]="isLoading()"
+          (change)="pickRole($event.value)"
+          aria-label="Tipo de cuenta"
+        >
+          <mat-button-toggle value="ROLE_BUYER">
             <mat-icon>apartment</mat-icon>
             Comprador
-          </button>
-          <button
-            type="button"
-            mat-stroked-button
-            [disabled]="isLoading()"
-            [attr.aria-pressed]="selectedRole() === 'ROLE_PROVIDER'"
-            [color]="selectedRole() === 'ROLE_PROVIDER' ? 'primary' : undefined"
-            (click)="pickRole('ROLE_PROVIDER')"
-          >
+          </mat-button-toggle>
+          <mat-button-toggle value="ROLE_PROVIDER">
             <mat-icon>local_shipping</mat-icon>
             Proveedor
-          </button>
-        </div>
+          </mat-button-toggle>
+        </mat-button-toggle-group>
 
         <mat-button-toggle-group
           class="company-mode-toggle"
