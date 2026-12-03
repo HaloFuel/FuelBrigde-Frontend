@@ -331,22 +331,23 @@
     "dispatched-at": "Despachada",
     "delivered-at": "Entregada",
     "closed-at": "Cerrada",
-    "dispatch": "Despachar Orden",
-    "confirm-delivery": "Confirmar Entrega",
-    "close": "Cerrar Orden",
+    "confirm": "Confirmar Pedido",
+    "cancel": "Cancelar Pedido",
     "not-found": "Orden no encontrada"
   },
   "request-status": {
-    "pending_approval": "Pendiente de Aprobación",
+    "pending": "Pendiente",
     "approved": "Aprobada",
-    "rejected": "Rechazada",
-    "cancelled": "Cancelada"
+    "rejected": "Rechazada"
   },
   "order-status": {
-    "created": "Creada",
+    "pending": "Pendiente",
+    "confirmed": "Confirmada",
     "dispatched": "Despachada",
+    "pending_payment": "Pendiente de Pago",
+    "paid": "Pagada",
+    "in_progress": "En Progreso",
     "delivered": "Entregada",
-    "closed": "Cerrada",
     "cancelled": "Cancelada"
   },
   "notification": {

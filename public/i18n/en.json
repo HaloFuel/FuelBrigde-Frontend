@@ -331,22 +331,23 @@
     "dispatched-at": "Dispatched",
     "delivered-at": "Delivered",
     "closed-at": "Closed",
-    "dispatch": "Dispatch Order",
-    "confirm-delivery": "Confirm Delivery",
-    "close": "Close Order",
+    "confirm": "Confirm Order",
+    "cancel": "Cancel Order",
     "not-found": "Order not found"
   },
   "request-status": {
-    "pending_approval": "Pending Approval",
+    "pending": "Pending",
     "approved": "Approved",
-    "rejected": "Rejected",
-    "cancelled": "Cancelled"
+    "rejected": "Rejected"
   },
   "order-status": {
-    "created": "Created",
+    "pending": "Pending",
+    "confirmed": "Confirmed",
     "dispatched": "Dispatched",
+    "pending_payment": "Pending Payment",
+    "paid": "Paid",
+    "in_progress": "In Progress",
     "delivered": "Delivered",
-    "closed": "Closed",
     "cancelled": "Cancelled"
   },
   "notification": {
