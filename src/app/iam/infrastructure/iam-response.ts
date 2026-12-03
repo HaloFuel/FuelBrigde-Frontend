@@ -61,3 +61,65 @@ export interface SignUpResource {
   companyId: number | null;
   providerId: number | null;
 }
+
+/**
+ * @summary Forma exacta de BuyerCompanyResource en el backend:
+ * record BuyerCompanyResource(Long id, String name, String ruc, String sector,
+ * String address, String contactEmail, String phone).
+ * @author FuelBridge Platform
+ */
+export interface BuyerCompanyResource {
+  id: number;
+  name: string;
+  ruc: string;
+  sector: string;
+  address: string;
+  contactEmail: string;
+  phone: string;
+}
+
+/**
+ * @summary Cuerpo de la petición POST /buyer-companies.
+ * @remarks Forma exacta de CreateBuyerCompanyResource en el backend.
+ * @author FuelBridge Platform
+ */
+export interface CreateBuyerCompanyRequest {
+  name: string;
+  ruc: string;
+  sector: string;
+  address: string;
+  contactEmail: string;
+  phone: string;
+}
+
+/**
+ * @summary Forma exacta de ProviderCompanyResource en el backend:
+ * record ProviderCompanyResource(Long id, String name, String ruc, Double rating,
+ * String address, String phone, List<String> fuelTypesOffered, String description).
+ * @author FuelBridge Platform
+ */
+export interface ProviderCompanyResource {
+  id: number;
+  name: string;
+  ruc: string;
+  rating: number | null;
+  address: string;
+  phone: string;
+  fuelTypesOffered: string[];
+  description: string;
+}
+
+/**
+ * @summary Cuerpo de la petición POST /provider-companies.
+ * @remarks Forma exacta de CreateProviderCompanyResource en el backend.
+ * @author FuelBridge Platform
+ */
+export interface CreateProviderCompanyRequest {
+  name: string;
+  ruc: string;
+  rating: number | null;
+  address: string;
+  phone: string;
+  fuelTypesOffered: string[];
+  description: string;
+}

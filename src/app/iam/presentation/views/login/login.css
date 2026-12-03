@@ -62,6 +62,36 @@
   flex: 1;
 }
 
+.company-mode-toggle {
+  display: flex;
+  width: 100%;
+  margin-bottom: 16px;
+}
+
+.company-mode-toggle mat-button-toggle {
+  flex: 1;
+  text-align: center;
+}
+
+.company-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 16px;
+  padding-top: 4px;
+  border-top: 1px solid #ecf0f1;
+}
+
+.company-form mat-form-field {
+  width: 100%;
+}
+
+.field-hint {
+  margin: -8px 0 16px;
+  color: #7f8c8d;
+  font-size: 13px;
+}
+
 form {
   display: flex;
   flex-direction: column;
