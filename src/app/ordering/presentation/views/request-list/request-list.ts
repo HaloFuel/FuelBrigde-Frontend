@@ -1,5 +1,6 @@
-import { AfterViewChecked, Component, computed, inject, ViewChild } from '@angular/core';
+import { AfterViewChecked, Component, computed, inject, OnInit, ViewChild } from '@angular/core';
 import { OrderingStore } from '../../../application/ordering.store';
+import { IamStore } from '../../../../iam/application/iam.store';
 import { Router } from '@angular/router';
 import { Request } from '../../../domain/model/request.entity';
 import { FormsModule } from '@angular/forms';
@@ -49,7 +50,12 @@ import { DatePipe } from '@angular/common';
   templateUrl: './request-list.html',
   styleUrl: './request-list.css',
 })
-export class RequestList implements AfterViewChecked {
+export class RequestList implements OnInit, AfterViewChecked {
+
+  ngOnInit(): void {
+    // Trae lo último de la sesión actual (p. ej. solicitudes nuevas de la contraparte).
+    this.store.refresh();
+  }
 
   ngAfterViewChecked(): void {
     if (this.dataSource().paginator !== this.paginator) {
@@ -62,6 +68,11 @@ export class RequestList implements AfterViewChecked {
 
   readonly store = inject(OrderingStore);
   protected router = inject(Router);
+  private readonly iam = inject(IamStore);
+
+  /** Aceptar/denegar es del proveedor; crear solicitudes, del comprador. */
+  readonly isProvider = computed(() => !!this.iam.providerId());
+  readonly isBuyer = computed(() => !!this.iam.companyId());
 
   displayedColumns: string[] = ['id', 'productId', 'quantity', 'desiredDeliveryDate', 'status', 'actions'];
 

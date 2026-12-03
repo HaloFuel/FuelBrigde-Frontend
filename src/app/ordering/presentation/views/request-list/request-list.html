@@ -44,17 +44,22 @@
   <ng-container matColumnDef="actions">
     <th mat-header-cell *matHeaderCellDef>{{ 'request-list.actions' | translate }}</th>
     <td mat-cell *matCellDef="let request">
-      <button mat-icon-button color="primary"
-              matTooltip="Aceptar"
-              (click)="acceptRequest(request)">
-        <mat-icon>check_circle</mat-icon>
-      </button>
+      <!-- Solo el proveedor decide sobre la solicitud (el backend no valida el rol). -->
+      @if (isProvider()) {
+        <button mat-icon-button color="primary"
+                matTooltip="Aceptar"
+                [disabled]="store.loading()"
+                (click)="acceptRequest(request)">
+          <mat-icon>check_circle</mat-icon>
+        </button>
 
-      <button mat-icon-button color="warn"
-              matTooltip="Denegar"
-              (click)="denyRequest(request)">
-        <mat-icon>block</mat-icon>
-      </button>
+        <button mat-icon-button color="warn"
+                matTooltip="Denegar"
+                [disabled]="store.loading()"
+                (click)="denyRequest(request)">
+          <mat-icon>block</mat-icon>
+        </button>
+      }
     </td>
   </ng-container>
 
@@ -63,4 +68,6 @@
 </table>
 <mat-paginator [pageSizeOptions]="[5,10,20]" showFirstLastButtons></mat-paginator>
 
-<button mat-raised-button color="primary" (click)="navigateToNew()">{{ 'request-list.new' | translate }}</button>
+@if (isBuyer()) {
+  <button mat-raised-button color="primary" (click)="navigateToNew()">{{ 'request-list.new' | translate }}</button>
+}

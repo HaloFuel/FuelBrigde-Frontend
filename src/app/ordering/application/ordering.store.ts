@@ -3,7 +3,6 @@ import { Request } from '../domain/model/request.entity';
 import { Order } from '../domain/model/order.entity';
 import { OrderingApi } from '../infrastructure/ordering-api';
 import { IamStore } from '../../iam/application/iam.store';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })
@@ -38,14 +37,26 @@ readonly dispatchedOrderCount = computed(() =>
   readonly approvedRequests = computed(() =>
     this.requests().filter(r => r.status === 'APPROVED')
   );
+  // Incluye todos los estados no finales del enum OrderStatus del backend.
   readonly activeOrders = computed(() =>
-    this.orders().filter(o => o.status === 'PENDING' || o.status === 'CONFIRMED' || o.status === 'DISPATCHED')
+    this.orders().filter(o =>
+      o.status === 'PENDING' || o.status === 'CONFIRMED' || o.status === 'DISPATCHED' ||
+      o.status === 'PENDING_PAYMENT' || o.status === 'IN_PROGRESS')
   );
   readonly closedOrders = computed(() =>
-    this.orders().filter(o => o.status === 'PAID' || o.status === 'DELIVERED')
+    this.orders().filter(o => o.status === 'PAID' || o.status === 'DELIVERED' || o.status === 'CANCELLED')
   );
 
   constructor(private orderingApi: OrderingApi) {
+    this.refresh();
+  }
+
+  /**
+   * Vuelve a cargar solicitudes y pedidos de la sesión actual. Las vistas lo
+   * llaman al abrirse para ver lo que hizo la contraparte y para no mostrar
+   * datos de un usuario anterior tras cambiar de sesión (el store es raíz).
+   */
+  refresh(): void {
     this.loadRequests();
     this.loadOrders();
   }
@@ -70,12 +81,18 @@ readonly dispatchedOrderCount = computed(() =>
     return null;
   }
 
+  // Sin takeUntilDestroyed: se llama también fuera del constructor (p. ej. tras
+  // aceptar una solicitud), donde no hay contexto de inyección y lanzaba NG0203.
+  // Las peticiones HTTP completan solas y el store vive toda la app.
   private loadRequests() {
     const requests$ = this.requestsForSession();
-    if (!requests$) return;
+    if (!requests$) {
+      this.requestsSignal.set([]);
+      return;
+    }
     this.loadingSignal.set(true);
     this.errorSignal.set(null);
-    requests$.pipe(takeUntilDestroyed()).subscribe({
+    requests$.subscribe({
       next: requests => {
         this.requestsSignal.set(requests);
         this.loadingSignal.set(false);
@@ -90,10 +107,13 @@ readonly dispatchedOrderCount = computed(() =>
 
   private loadOrders() {
     const orders$ = this.ordersForSession();
-    if (!orders$) return;
+    if (!orders$) {
+      this.ordersSignal.set([]);
+      return;
+    }
     this.loadingSignal.set(true);
     this.errorSignal.set(null);
-    orders$.pipe(takeUntilDestroyed()).subscribe({
+    orders$.subscribe({
       next: orders => {
         this.ordersSignal.set(orders);
         this.loadingSignal.set(false);
@@ -157,13 +177,14 @@ readonly dispatchedOrderCount = computed(() =>
     });
   }
 
-  addRequest(request: Request): void {
+  addRequest(request: Request, onSuccess?: () => void): void {
     this.loadingSignal.set(true);
     this.errorSignal.set(null);
     this.orderingApi.createRequest(request).subscribe({
       next: createdRequest => {
         this.requestsSignal.update(requests => [...requests, createdRequest]);
         this.loadingSignal.set(false);
+        onSuccess?.();
       },
       error: error => {
         this.errorSignal.set(this.formatError(error, 'Failed to create request'));

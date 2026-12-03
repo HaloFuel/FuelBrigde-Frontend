@@ -57,11 +57,15 @@
               (click)="viewOrder(order.id)">
         <mat-icon>visibility</mat-icon>
       </button>
-      <button mat-icon-button
-              [matTooltip]="'order-list.delete' | translate"
-              (click)="deleteOrder(order.id)">
-        <mat-icon>delete</mat-icon>
-      </button>
+      <!-- El backend solo cancela órdenes PENDING o CONFIRMED. -->
+      @if (order.status === 'PENDING' || order.status === 'CONFIRMED') {
+        <button mat-icon-button
+                [matTooltip]="'order-list.delete' | translate"
+                [disabled]="store.loading()"
+                (click)="deleteOrder(order.id)">
+          <mat-icon>delete</mat-icon>
+        </button>
+      }
     </td>
   </ng-container>
 

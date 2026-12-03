@@ -1,4 +1,4 @@
-import { AfterViewChecked, Component, computed, inject, ViewChild } from '@angular/core';
+import { AfterViewChecked, Component, computed, inject, OnInit, ViewChild } from '@angular/core';
 import { OrderingStore } from '../../../application/ordering.store';
 import { Router } from '@angular/router';
 import { MatSort, MatSortHeader } from '@angular/material/sort';
@@ -45,10 +45,15 @@ import { DecimalPipe } from '@angular/common';
   templateUrl: './order-list.html',
   styleUrl: './order-list.css',
 })
-export class OrderList implements AfterViewChecked {
+export class OrderList implements OnInit, AfterViewChecked {
 
   readonly store = inject(OrderingStore);
   protected router = inject(Router);
+
+  ngOnInit(): void {
+    // Trae el estado actual de las órdenes (las cambian la Saga y Payment).
+    this.store.refresh();
+  }
 
   /**
    * Sprint 1 - US-12
@@ -92,6 +97,9 @@ export class OrderList implements AfterViewChecked {
 
   deleteOrder(id: string) {
     // El backend no borra pedidos; esta acción cancela el pedido (POST /fuel-orders/{id}/cancel).
+    if (!window.confirm('¿Cancelar esta orden? Esta acción no se puede deshacer.')) {
+      return;
+    }
     this.store.cancelOrder(id);
   }
 
