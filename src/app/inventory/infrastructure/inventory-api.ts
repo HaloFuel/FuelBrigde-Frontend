@@ -47,6 +47,10 @@ export class InventoryApi extends BaseApi {
     return this._productEndpoint.getById(productId);
   }
 
+  getOwnProductById(productId: string): Observable<FuelProduct> {
+    return this._productEndpoint.getOwnProductById(productId);
+  }
+
   createProduct(request: CreateProductPayload): Observable<FuelProduct> {
     return this._productEndpoint.createProduct(request);
   }
@@ -61,8 +65,8 @@ export class InventoryApi extends BaseApi {
 
   // ── Inventory ────────────────────────────────────────────────────────────
 
-  getInventoryByProvider(providerId: string): Observable<InventoryItem[]> {
-    return this._inventoryEndpoint.getByProvider(providerId);
+  getOwnStock(): Observable<InventoryItem[]> {
+    return this._inventoryEndpoint.getOwnStock();
   }
 
   updateStock(productId: string, newStock: number): Observable<InventoryItem> {

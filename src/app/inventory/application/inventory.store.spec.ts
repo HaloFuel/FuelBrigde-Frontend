@@ -2,6 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { InventoryStore } from './inventory.store';
+import { IamStore } from '../../iam/application/iam.store';
+import { AuthenticatedUser } from '../../iam/domain/model/session.entity';
 
 describe('InventoryStore authorization retries', () => {
   let store: InventoryStore;
@@ -12,7 +14,8 @@ describe('InventoryStore authorization retries', () => {
   };
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    const session = new AuthenticatedUser({ id: '1', username: 'provider', token: 'test-token', roles: ['ROLE_PROVIDER'], companyId: null, providerId: '7' });
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), { provide: IamStore, useValue: { session: () => session } }] });
     store = TestBed.inject(InventoryStore);
     http = TestBed.inject(HttpTestingController);
     spyOn(console, 'error');

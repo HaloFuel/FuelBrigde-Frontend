@@ -11,6 +11,7 @@ import {
 } from '../domain/model/fuel-product.entity';
 
 import { InventoryItem } from '../domain/model/inventory-item.entity';
+import { providerIdForSession } from '../domain/inventory-access';
 
 /**
  * @summary Store para gestión de estado del BC Inventory.
@@ -112,7 +113,7 @@ export class InventoryStore {
     this._isLoading.set(true);
     this._error.set(null);
     this.api
-      .getProductById(productId)
+      .getOwnProductById(productId)
       .pipe(this.inCurrentSession, retry(this.retryConfig), takeUntil(this.invalidated), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (product: FuelProduct) => {
@@ -204,13 +205,23 @@ export class InventoryStore {
   // ── Inventory ────────────────────────────────────────────────────────────
 
   loadInventoryByProvider(providerId: string): void {
+    this._inventoryList.set([]);
+    if (!providerId || providerId !== providerIdForSession(this.iam.session())) {
+      this.rejectAccess('inventory-access.invalid-provider');
+      return;
+    }
     this._isLoading.set(true);
     this._error.set(null);
     this.api
-      .getInventoryByProvider(providerId)
+      .getOwnStock()
       .pipe(this.inCurrentSession, retry(this.retryConfig), takeUntil(this.invalidated), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (inventory: InventoryItem[]) => {
+          if (inventory.some(item => item.providerId !== providerId)) {
+            this._error.set('inventory-access.foreign-products');
+            this._isLoading.set(false);
+            return;
+          }
           this._inventoryList.set(inventory);
           this._isLoading.set(false);
         },

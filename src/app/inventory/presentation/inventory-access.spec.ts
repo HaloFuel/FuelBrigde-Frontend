@@ -122,7 +122,7 @@ describe('Inventory route authorization', () => {
       expect(TestBed.inject(Router).url).toBe(path);
       expect(harness.routeNativeElement?.querySelector('app-product-form')).not.toBeNull();
       if (path.endsWith('/42')) {
-        http.expectOne((req) => req.url.endsWith('/fuel-products/42')).flush(product);
+        http.expectOne((req) => req.url.endsWith('/fuel-products/mine/42')).flush(product);
       }
     });
   }
@@ -154,7 +154,7 @@ describe('Inventory route authorization', () => {
   it('allows stock editing when the real product resource has no description', async () => {
     login(['ROLE_PROVIDER']);
     const harness = await RouterTestingHarness.create('/inventory/product-form/42');
-    http.expectOne(req => req.url.endsWith('/fuel-products/42')).flush(product);
+    http.expectOne(req => req.url.endsWith('/fuel-products/mine/42')).flush(product);
     harness.detectChanges();
     const stock = harness.routeNativeElement!.querySelector<HTMLInputElement>('[formControlName="availableStock"]')!;
     stock.value = '50'; stock.dispatchEvent(new Event('input'));
