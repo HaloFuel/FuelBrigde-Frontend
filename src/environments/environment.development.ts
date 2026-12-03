@@ -1,11 +1,13 @@
 export const environment = {
   production: false,
-  // Base API URL
-  serverBasePath: 'http://localhost:8080/api/v1',
+  // Base API URL: API Gateway local de docker-compose (puerto 8090), que enruta a cada microservicio
+  serverBasePath: 'http://localhost:8090/api/v1',
   // IAM (Identity and Access Management)
   iamSignInEndpointPath: '/authentication/sign-in',
   iamSignUpEndpointPath: '/authentication/sign-up',
-  iamRecoverPasswordEndpointPath: '/auth/recover-password',
+  iamSignOutEndpointPath: '/authentication/sign-out',
+  iamRecoverPasswordEndpointPath: '/authentication/forgot-password',
+  iamUsersEndpointPath: '/users',
   // Inventory (Productos e Inventario)
   inventoryEndpointPath: '/inventory',
   inventoryProductsEndpointPath: '/inventory',
