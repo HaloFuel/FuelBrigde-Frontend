@@ -95,7 +95,7 @@ describe('Inventory route authorization', () => {
   it('retains provider Add, Edit and Delete actions and checks child navigation after a role change', async () => {
     login(['ROLE_PROVIDER']);
     const harness = await RouterTestingHarness.create('/inventory/product-inventory');
-    const read = http.expectOne((req) => req.url.endsWith('/fuel-products/provider/7'));
+    const read = http.expectOne((req) => req.url.endsWith('/fuel-products/mine'));
     expect(read.request.method).toBe('GET');
     read.flush([product]);
     harness.detectChanges();

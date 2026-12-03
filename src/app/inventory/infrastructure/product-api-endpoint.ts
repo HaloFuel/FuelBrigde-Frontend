@@ -29,8 +29,13 @@ export class ProductApiEndpoint extends InventoryErrorHandling {
     );
   }
 
-  getByProvider(providerId: string): Observable<FuelProduct[]> {
-    return this.http.get<ProductResource[]>(`${productsUrl}/provider/${providerId}`).pipe(
+  /**
+   * Inventario administrativo propio: el backend deriva el proveedor del JWT,
+   * nunca de un parámetro del cliente. Para el catálogo comercial (todos los
+   * proveedores) usar getAll().
+   */
+  getOwnInventory(): Observable<FuelProduct[]> {
+    return this.http.get<ProductResource[]>(`${productsUrl}/mine`).pipe(
       map(resources => this.assembler.toEntitiesFromResources(resources)),
       catchError(this.handleError('Failed to fetch products')),
     );

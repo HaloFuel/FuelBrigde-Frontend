@@ -47,8 +47,8 @@ describe('Provider inventory isolation', () => {
 
   afterEach(() => http.verify());
 
-  function read(id = '7') {
-    return http.expectOne((req) => req.url.endsWith(`/fuel-products/provider/${id}`) && req.method === 'GET');
+  function read() {
+    return http.expectOne((req) => req.url.endsWith('/fuel-products/mine') && req.method === 'GET');
   }
 
   function refresh() {
@@ -74,7 +74,7 @@ describe('Provider inventory isolation', () => {
   it('shows a new provider B an empty inventory with Add Product enabled', () => {
     session.set(provider('8', '2'));
     fixture.detectChanges();
-    read('8').flush([]);
+    read().flush([]);
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('product-inventory.empty');
     const add = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>)
@@ -100,7 +100,7 @@ describe('Provider inventory isolation', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).not.toContain(product.name);
     expect(fixture.debugElement.injector.get(InventoryStore).productList()).toEqual([]);
-    read('8').flush([]);
+    read().flush([]);
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('product-inventory.empty');
     session.set(null);
@@ -127,7 +127,7 @@ describe('Provider inventory isolation', () => {
     previous.flush([product]);
     expect(fixture.debugElement.injector.get(InventoryStore).productList()).toEqual([]);
     fixture.detectChanges();
-    read('8').flush([]);
+    read().flush([]);
   });
 
   it('discards a late error before retrying under a different session', () => {
@@ -138,7 +138,7 @@ describe('Provider inventory isolation', () => {
     http.expectNone(() => true);
     expect(fixture.debugElement.injector.get(InventoryStore).error()).toBeNull();
     fixture.detectChanges();
-    read('8').flush([]);
+    read().flush([]);
   });
 
   for (const status of [401, 403, 404]) {

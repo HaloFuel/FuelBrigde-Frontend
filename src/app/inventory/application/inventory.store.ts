@@ -84,7 +84,7 @@ export class InventoryStore {
     this._isLoading.set(true);
     this._error.set(null);
     this.api
-      .getProductsByProvider(providerId)
+      .getOwnInventory()
       .pipe(this.inCurrentSession, retry(this.retryConfig), takeUntil(this.invalidated), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (products: FuelProduct[]) => {
