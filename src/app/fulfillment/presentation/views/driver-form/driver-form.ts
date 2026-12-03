@@ -10,7 +10,8 @@ import { MatCardModule } from '@angular/material/card';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslatePipe } from '@ngx-translate/core';
 import { FulfillmentStore } from '../../../application/fulfillment.store';
-import { Driver } from '../../../domain/model/driver.entity';
+import { IamStore } from '../../../../iam/application/iam.store';
+import { CreateDriverPayload, UpdateDriverPayload } from '../../../domain/model/driver.entity';
 @Component({
   selector: 'app-driver-form',
   standalone: true,
@@ -30,11 +31,10 @@ import { Driver } from '../../../domain/model/driver.entity';
 })
 export class DriverForm implements OnInit {
   protected readonly store = inject(FulfillmentStore);
+  private readonly iam = inject(IamStore);
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-
-  private readonly TEMP_PROVIDER_ID = '1';
 
   protected driverForm: FormGroup;
   protected isEditMode = false;
@@ -84,8 +84,8 @@ export class DriverForm implements OnInit {
   }
 
   private registerDriverData(): void {
-    const request: Omit<Driver, 'id' | 'createdAt'> = {
-      providerId: this.TEMP_PROVIDER_ID,
+    const payload: CreateDriverPayload = {
+      providerId: this.iam.providerId() ?? '',
       firstName: this.driverForm.value.firstName,
       lastName: this.driverForm.value.lastName,
       licenseNumber: this.driverForm.value.licenseNumber,
@@ -93,20 +93,24 @@ export class DriverForm implements OnInit {
       email: this.driverForm.value.email,
       status: 'AVAILABLE',
     };
-    this.store.registerDriver(request, () => {
+    this.store.registerDriver(payload, () => {
       this.router.navigate(['/fulfillment/driver-list']);
     });
   }
 
   private updateDriverData(): void {
-    const request: Partial<Omit<Driver, 'id' | 'providerId' | 'createdAt'>> = {
+    // El backend edita con PUT (reemplaza el conductor completo): hace
+    // falta enviar el status actual, aunque el formulario no lo edite.
+    const currentStatus = this.store.selectedDriver()?.status ?? 'AVAILABLE';
+    const payload: UpdateDriverPayload = {
       firstName: this.driverForm.value.firstName,
       lastName: this.driverForm.value.lastName,
       licenseNumber: this.driverForm.value.licenseNumber,
       phoneNumber: this.driverForm.value.phoneNumber,
       email: this.driverForm.value.email,
+      status: currentStatus,
     };
-    this.store.updateDriver(this.driverId!, request, () => {
+    this.store.updateDriver(this.driverId!, payload, () => {
       this.router.navigate(['/fulfillment/driver-list']);
     });
   }

@@ -11,7 +11,8 @@ import { MatCardModule } from '@angular/material/card';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslatePipe } from '@ngx-translate/core';
 import { FulfillmentStore } from '../../../application/fulfillment.store';
-import { Vehicle } from '../../../domain/model/vehicle.entity';
+import { IamStore } from '../../../../iam/application/iam.store';
+import { CreateVehiclePayload, UpdateVehiclePayload } from '../../../domain/model/vehicle.entity';
 @Component({
   selector: 'app-vehicle-form',
   standalone: true,
@@ -32,11 +33,10 @@ import { Vehicle } from '../../../domain/model/vehicle.entity';
 })
 export class VehicleForm implements OnInit {
   protected readonly store = inject(FulfillmentStore);
+  private readonly iam = inject(IamStore);
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-
-  private readonly TEMP_PROVIDER_ID = '1';
 
   protected vehicleForm: FormGroup;
   protected isEditMode = false;
@@ -93,8 +93,8 @@ export class VehicleForm implements OnInit {
   }
 
   private registerVehicleData(): void {
-    const request: Omit<Vehicle, 'id' | 'createdAt'> = {
-      providerId: this.TEMP_PROVIDER_ID,
+    const payload: CreateVehiclePayload = {
+      providerId: this.iam.providerId() ?? '',
       licensePlate: this.vehicleForm.value.licensePlate,
       brand: this.vehicleForm.value.brand,
       model: this.vehicleForm.value.model,
@@ -102,13 +102,13 @@ export class VehicleForm implements OnInit {
       unit: this.vehicleForm.value.unit,
       status: 'AVAILABLE',
     };
-    this.store.registerVehicle(request, () => {
+    this.store.registerVehicle(payload, () => {
       this.router.navigate(['/fulfillment/vehicle-list']);
     });
   }
 
   private updateVehicleData(): void {
-    const request: Partial<Omit<Vehicle, 'id' | 'providerId' | 'createdAt'>> = {
+    const payload: UpdateVehiclePayload = {
       licensePlate: this.vehicleForm.value.licensePlate,
       brand: this.vehicleForm.value.brand,
       model: this.vehicleForm.value.model,
@@ -116,7 +116,7 @@ export class VehicleForm implements OnInit {
       unit: this.vehicleForm.value.unit,
       status: this.vehicleForm.value.status,
     };
-    this.store.updateVehicle(this.vehicleId!, request, () => {
+    this.store.updateVehicle(this.vehicleId!, payload, () => {
       this.router.navigate(['/fulfillment/vehicle-list']);
     });
   }

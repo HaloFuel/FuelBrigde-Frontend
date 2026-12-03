@@ -1,44 +1,40 @@
-import { BaseAssembler } from '../../shared/infrastructure/base-assembler';
-import { Delivery } from '../domain/model/delivery.entity';
-import { DeliveryResource, DeliveriesResponse } from './delivery-response';
+import { CreateDeliveryPayload, Delivery } from '../domain/model/delivery.entity';
+import { CreateDeliveryBody, DeliveryResource } from './delivery-response';
 
 /**
  * @summary Assembler para transformar entregas entre capas.
- * @remarks Convierte DeliveryResource ↔ Delivery entity.
+ * @remarks Traduce entre el recurso real del backend (DeliveryResource, con
+ * ids numéricos) y la entidad de dominio Delivery de la pantalla (ids string).
  * @author FuelBridge Platform
  */
-export class DeliveryAssembler
-  implements BaseAssembler<Delivery, DeliveryResource, DeliveriesResponse>
-{
-  toEntitiesFromResponse(response: DeliveriesResponse): Delivery[] {
-    return response.deliveries.map((resource) => this.toEntityFromResource(resource));
-  }
-
+export class DeliveryAssembler {
   toEntityFromResource(resource: DeliveryResource): Delivery {
     return new Delivery({
-      id: resource.id,
-      orderId: resource.orderId,
-      vehicleId: resource.vehicleId,
-      driverId: resource.driverId,
+      id: String(resource.id),
+      orderId: String(resource.orderId),
+      providerId: String(resource.providerId),
+      driverId: String(resource.driverId),
+      vehicleId: String(resource.vehicleId),
       status: resource.status,
       scheduledDate: resource.scheduledDate,
-      actualDeliveryDate: resource.actualDeliveryDate,
+      dispatchedAt: resource.dispatchedAt,
+      deliveredAt: resource.deliveredAt,
       notes: resource.notes,
-      createdAt: resource.createdAt,
     });
   }
 
-  toResourceFromEntity(entity: Delivery): DeliveryResource {
+  toEntitiesFromResources(resources: DeliveryResource[]): Delivery[] {
+    return resources.map((resource) => this.toEntityFromResource(resource));
+  }
+
+  toCreateBodyFromPayload(payload: CreateDeliveryPayload): CreateDeliveryBody {
     return {
-      id: entity.id,
-      orderId: entity.orderId,
-      vehicleId: entity.vehicleId,
-      driverId: entity.driverId,
-      status: entity.status,
-      scheduledDate: entity.scheduledDate,
-      actualDeliveryDate: entity.actualDeliveryDate,
-      notes: entity.notes,
-      createdAt: entity.createdAt,
-    } as DeliveryResource;
+      orderId: Number(payload.orderId),
+      providerId: Number(payload.providerId),
+      driverId: Number(payload.driverId),
+      vehicleId: Number(payload.vehicleId),
+      scheduledDate: payload.scheduledDate,
+      notes: payload.notes,
+    };
   }
 }

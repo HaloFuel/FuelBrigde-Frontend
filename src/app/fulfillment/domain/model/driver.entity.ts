@@ -14,7 +14,7 @@ export class Driver implements BaseEntity {
   licenseNumber: string;
   phoneNumber: string;
   email: string;
-  status: string; // AVAILABLE, ASSIGNED, ON_LEAVE, INACTIVE
+  status: string; // AVAILABLE, ASSIGNED
   createdAt: string;
 
   constructor(params: {
@@ -38,4 +38,31 @@ export class Driver implements BaseEntity {
     this.status = params.status;
     this.createdAt = params.createdAt;
   }
+}
+
+/**
+ * El backend (POST /drivers) recibe un DriverResource completo; createdAt
+ * no existe en el recurso real, así que no se envía.
+ */
+export interface CreateDriverPayload {
+  providerId: string;
+  firstName: string;
+  lastName: string;
+  licenseNumber: string;
+  phoneNumber: string;
+  email: string;
+  status: string;
+}
+
+/**
+ * El backend edita con PUT (reemplaza el conductor completo), no con PATCH.
+ * providerId se omite para conservar el proveedor actual.
+ */
+export interface UpdateDriverPayload {
+  firstName: string;
+  lastName: string;
+  licenseNumber: string;
+  phoneNumber: string;
+  email: string;
+  status: string;
 }

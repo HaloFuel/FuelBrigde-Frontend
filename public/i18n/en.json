@@ -272,7 +272,10 @@
     "assigned": "Assigned",
     "in_transit": "In Transit",
     "delivered": "Delivered",
-    "cancelled": "Cancelled"
+    "cancelled": "Cancelled",
+    "scheduled": "Scheduled",
+    "dispatched": "Dispatched",
+    "failed": "Failed"
   },
   "request-list": {
     "title": "Fuel Requests",
