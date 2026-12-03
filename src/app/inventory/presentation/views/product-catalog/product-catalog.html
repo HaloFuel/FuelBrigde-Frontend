@@ -14,72 +14,71 @@
   </header>
 
   @if (store.isLoading()) {
-    <div class="loading-shade">
+    <div class="loading-shade" role="status" aria-live="polite">
       <mat-spinner diameter="50"></mat-spinner>
+      <p>{{ (isRefreshing ? 'product-catalog.updating' : 'product-catalog.loading') | translate }}</p>
     </div>
-  }
-
-  @if (store.error()) {
-    <div class="error-container">
+  } @else if (store.error()) {
+    <div class="error-container" role="alert">
       <mat-icon>error_outline</mat-icon>
-      <p>{{ store.error() }}</p>
+      <p>{{ store.productLoadErrorStatus() === 403 ? ('product-catalog.access-denied' | translate) : store.error() }}</p>
+    </div>
+  } @else {
+    <div class="table-container mat-elevation-z2">
+      <table mat-table [dataSource]="store.activeProducts()">
+        <ng-container matColumnDef="id">
+          <th mat-header-cell *matHeaderCellDef>{{ 'product-catalog.fields.id' | translate }}</th>
+          <td mat-cell *matCellDef="let element">#{{ element.id }}</td>
+        </ng-container>
+
+        <!-- Name Column -->
+        <ng-container matColumnDef="name">
+          <th mat-header-cell *matHeaderCellDef>{{ 'product-catalog.fields.name' | translate }}</th>
+          <td mat-cell *matCellDef="let element" class="bold-text">{{ element.name }}</td>
+        </ng-container>
+
+        <!-- Type Column -->
+        <ng-container matColumnDef="type">
+          <th mat-header-cell *matHeaderCellDef>{{ 'product-catalog.fields.type' | translate }}</th>
+          <td mat-cell *matCellDef="let element">
+            <mat-chip-set>
+              <mat-chip [class]="element.type?.toLowerCase() ?? ''">
+                {{ 'fuel-type.' + (element.type?.toLowerCase() ?? '') | translate }}
+              </mat-chip>
+            </mat-chip-set>
+          </td>
+        </ng-container>
+
+        <!-- Price Column -->
+        <ng-container matColumnDef="pricePerLiter">
+          <th mat-header-cell *matHeaderCellDef>{{ 'product-catalog.fields.price' | translate }}</th>
+          <td mat-cell *matCellDef="let element">
+            <span class="price-text">S/ {{ element.pricePerLiter | number:'1.2-2' }}</span>
+          </td>
+        </ng-container>
+
+        <!-- Unit Column -->
+        <ng-container matColumnDef="unit">
+          <th mat-header-cell *matHeaderCellDef>{{ 'product-catalog.fields.unit' | translate }}</th>
+          <td mat-cell *matCellDef="let element">{{ 'unit.' + (element.unit?.toLowerCase() ?? '') | translate }}</td>
+        </ng-container>
+
+        <!-- Provider Column -->
+        <ng-container matColumnDef="provider">
+          <th mat-header-cell *matHeaderCellDef>{{ 'product-catalog.fields.provider' | translate }}</th>
+          <td mat-cell *matCellDef="let element">#{{ element.providerId }}</td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+
+        <!-- Row shown when there is no data -->
+        <tr class="mat-row" *matNoDataRow>
+          <td class="mat-cell" colspan="6" style="text-align: center; padding: 2rem;">
+            {{ 'product-catalog.empty' | translate }}
+          </td>
+        </tr>
+      </table>
     </div>
   }
-
-  <div class="table-container mat-elevation-z2">
-    <table mat-table [dataSource]="store.activeProducts()">
-      <ng-container matColumnDef="id">
-        <th mat-header-cell *matHeaderCellDef>{{ 'product-catalog.fields.id' | translate }}</th>
-        <td mat-cell *matCellDef="let element">#{{ element.id }}</td>
-      </ng-container>
-
-      <!-- Name Column -->
-      <ng-container matColumnDef="name">
-        <th mat-header-cell *matHeaderCellDef>{{ 'product-catalog.fields.name' | translate }}</th>
-        <td mat-cell *matCellDef="let element" class="bold-text">{{ element.name }}</td>
-      </ng-container>
-
-      <!-- Type Column -->
-      <ng-container matColumnDef="type">
-        <th mat-header-cell *matHeaderCellDef>{{ 'product-catalog.fields.type' | translate }}</th>
-        <td mat-cell *matCellDef="let element">
-          <mat-chip-set>
-            <mat-chip [class]="element.type?.toLowerCase() ?? ''">
-              {{ 'fuel-type.' + (element.type?.toLowerCase() ?? '') | translate }}
-            </mat-chip>
-          </mat-chip-set>
-        </td>
-      </ng-container>
-
-      <!-- Price Column -->
-      <ng-container matColumnDef="pricePerLiter">
-        <th mat-header-cell *matHeaderCellDef>{{ 'product-catalog.fields.price' | translate }}</th>
-        <td mat-cell *matCellDef="let element">
-          <span class="price-text">S/ {{ element.pricePerLiter | number:'1.2-2' }}</span>
-        </td>
-      </ng-container>
-
-      <!-- Unit Column -->
-      <ng-container matColumnDef="unit">
-        <th mat-header-cell *matHeaderCellDef>{{ 'product-catalog.fields.unit' | translate }}</th>
-        <td mat-cell *matCellDef="let element">{{ 'unit.' + (element.unit?.toLowerCase() ?? '') | translate }}</td>
-      </ng-container>
-
-      <!-- Provider Column -->
-      <ng-container matColumnDef="provider">
-        <th mat-header-cell *matHeaderCellDef>{{ 'product-catalog.fields.provider' | translate }}</th>
-        <td mat-cell *matCellDef="let element">#{{ element.providerId }}</td>
-      </ng-container>
-
-      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-      <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
-
-      <!-- Row shown when there is no data -->
-      <tr class="mat-row" *matNoDataRow>
-        <td class="mat-cell" colspan="6" style="text-align: center; padding: 2rem;">
-          {{ 'product-catalog.empty' | translate }}
-        </td>
-      </tr>
-    </table>
-  </div>
 </div>

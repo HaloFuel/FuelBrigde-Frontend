@@ -18,6 +18,8 @@ import { InventoryStore } from '../../../application/inventory.store';
 @Component({
   selector: 'app-product-catalog',
   standalone: true,
+  // Catalog failures and cached results must not change the provider's administrative store.
+  providers: [InventoryStore],
   imports: [
     CommonModule,
     MatTableModule,
@@ -32,6 +34,7 @@ import { InventoryStore } from '../../../application/inventory.store';
 })
 export class ProductCatalog implements OnInit {
   protected readonly store = inject(InventoryStore);
+  protected isRefreshing = false;
 
   protected readonly displayedColumns: string[] = ['id', 'name', 'type', 'pricePerLiter', 'unit', 'provider'];
 
@@ -40,6 +43,7 @@ export class ProductCatalog implements OnInit {
   }
 
   protected onRefresh(): void {
+    this.isRefreshing = true;
     this.store.loadAllProducts();
   }
 }

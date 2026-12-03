@@ -72,6 +72,9 @@
   },
   "product-catalog": {
     "refresh": "Refresh products",
+    "loading": "Loading products…",
+    "updating": "Updating products…",
+    "access-denied": "Access denied. You do not have permission to view these products.",
     "title": "Product Catalog",
     "subtitle": "Fuel products available to order",
     "empty": "No products available",
@@ -79,7 +82,7 @@
       "id": "Product ID",
       "name": "Product Name",
       "type": "Fuel Type",
-      "price": "Price per Liter",
+      "price": "Price per unit",
       "unit": "Unit",
       "provider": "Provider"
     }
