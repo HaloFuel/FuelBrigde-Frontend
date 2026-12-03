@@ -1,5 +1,5 @@
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { Component, OnInit, OnChanges, OnDestroy, ElementRef, Input, ViewChild, inject } from '@angular/core';
+import { Component, OnInit, OnChanges, OnDestroy, ElementRef, Input, ViewChild, inject, computed, effect, signal, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
@@ -7,12 +7,12 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTableModule } from '@angular/material/table';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { of, Subject, takeUntil } from 'rxjs';
+import { forkJoin, map, Subject, takeUntil } from 'rxjs';
 import { Chart, registerables } from 'chart.js';
 
-import { DashboardStore } from '../../../application/dashboard.store';
-import { DashboardApiService } from '../../../infrastructure/dashboard-api.service';
-import { OrderingStore } from '../../../../ordering/application/ordering.store';
+import { OrderingApi } from '../../../../ordering/infrastructure/ordering-api';
+import { Request } from '../../../../ordering/domain/model/request.entity';
+import { businessContext } from '../../../../iam/domain/access-policy';
 import { Order } from '../../../../ordering/domain/model/order.entity';
 import { IamStore } from '../../../../iam/application/iam.store';
 import { ReportingApi } from '../../../../reporting/infrastructure/reporting-api';
@@ -28,8 +28,8 @@ Chart.register(...registerables);
   template: `
     <div class="chart-header">
       <div>
-        <div class="chart-title">{{ 'dashboard.selling-trend' | translate }}</div>
-        <div class="chart-subtitle">{{ 'dashboard.selling-subtitle' | translate }}</div>
+        <div class="chart-title">{{ (mode === 'buyer' ? 'dashboard.purchase-trend' : 'dashboard.selling-trend') | translate }}</div>
+        <div class="chart-subtitle">{{ (mode === 'buyer' ? 'dashboard.purchase-subtitle' : 'dashboard.selling-subtitle') | translate }}</div>
       </div>
     </div>
 
@@ -37,7 +37,7 @@ Chart.register(...registerables);
       @if (months.length === 0) {
         <div class="chart-empty">
           <mat-icon aria-hidden="true">bar_chart</mat-icon>
-          <span>{{ 'dashboard.chart-empty' | translate }}</span>
+          <span>{{ (mode === 'buyer' ? 'dashboard.purchase-empty' : 'dashboard.chart-empty') | translate }}</span>
         </div>
       } @else {
         <canvas #chartCanvas></canvas>
@@ -123,6 +123,7 @@ export class TrendChartComponent implements OnInit, OnChanges, OnDestroy {
 
   /** Desglose mensual real: GET /analytics/providers/{id} o /analytics/buyers/{id}. */
   @Input() monthlyData: MonthlyAmountResource[] = [];
+  @Input() mode: 'buyer' | 'provider' = 'provider';
 
   months: MonthlyAmountResource[] = [];
   private chart: Chart | null = null;
@@ -156,7 +157,7 @@ export class TrendChartComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   onChartClick(): void {
-    this.router.navigate(['/reporting']);
+    this.router.navigate([this.mode === 'buyer' ? '/reporting/purchase-summary' : '/reporting/report-main']);
   }
 
   private render(): void {
@@ -224,128 +225,76 @@ export class TrendChartComponent implements OnInit, OnChanges, OnDestroy {
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css'
 })
-export class Dashboard implements OnInit {
-  private readonly store = inject(DashboardStore);
-  private readonly api = inject(DashboardApiService);
-  private readonly orderingStore = inject(OrderingStore);
+export class Dashboard {
   private readonly iam = inject(IamStore);
+  private readonly api = inject(OrderingApi);
   private readonly reportingApi = inject(ReportingApi);
   private readonly router = inject(Router);
   private readonly translate = inject(TranslateService);
-
-  // From existing DashboardStore
-  totalFuel = this.store.totalFuel;
-  pendingOrders = this.store.pendingOrders;
-
-  // From OrderingStore — real orders from db.json
-  activeOrders = this.orderingStore.activeOrders;
-  pendingRequests = this.orderingStore.pendingRequests;
-
-  // Desglose mensual real para el gráfico "Selling trend"
-  monthlyTrend: MonthlyAmountResource[] = [];
-
+  readonly context = computed(() => businessContext(this.iam.session()));
+  readonly isBuyer = computed(() => this.context()?.role === 'ROLE_BUYER');
+  private readonly data = signal({ session: this.iam.session(), orders: [] as Order[], requests: [] as Request[], amount: null as number | null, months: [] as MonthlyAmountResource[], loading: true, error: '' });
+  readonly current = computed(() => this.data().session === this.iam.session());
+  readonly loading = computed(() => !this.current() || this.data().loading);
+  readonly error = computed(() => this.current() ? this.data().error : '');
+  readonly orders = computed(() => this.current() ? this.data().orders : []);
+  readonly monthlyTrend = computed(() => this.current() ? this.data().months : []);
+  readonly amount = computed(() => this.current() ? this.data().amount : null);
+  readonly pendingOrders = computed(() => this.orders().filter(o => o.status === 'PENDING').length);
+  readonly activeOrders = computed(() => this.orders().filter(o => ['PENDING', 'CONFIRMED', 'DISPATCHED', 'PENDING_PAYMENT', 'IN_PROGRESS'].includes(o.status)));
+  readonly completedOrders = computed(() => this.orders().filter(o => ['DELIVERED', 'PENDING_PAYMENT', 'PAID'].includes(o.status)).length);
+  readonly volumes = computed(() => {
+    const totals = new Map<string, number>();
+    let unknown = false;
+    for (const order of this.orders().filter(o => o.status !== 'CANCELLED')) {
+      const raw = order.unit || this.data().requests.find(r => r.id === order.requestId)?.unit;
+      if (!raw) { unknown = true; continue; }
+      const unit = ['L', 'LITERS'].includes(raw) ? 'LITERS' : ['GAL', 'GALLONS'].includes(raw) ? 'GALLONS' : raw;
+      totals.set(unit, (totals.get(unit) ?? 0) + order.quantity);
+    }
+    return { values: Array.from(totals, ([unit, quantity]) => ({ unit, quantity })), unknown };
+  });
   protected readonly displayedColumns = ['orderId', 'destination', 'volume', 'eta', 'actions'];
 
-  ngOnInit(): void {
-    this.loadDashboardData();
-    this.loadMonthlyTrend();
-  }
-
-  private loadDashboardData(): void {
-    // Es la primera vista tras el login: recarga el store de Ordering para no
-    // mostrar solicitudes/órdenes de una sesión anterior.
-    this.orderingStore.refresh();
-
-    const providerId = this.iam.providerId();
-    const companyId = this.iam.companyId();
-
-    const orders$ = providerId
-      ? this.api.getOrdersByProvider(providerId)
-      : companyId
-        ? this.api.getOrdersByCompany(companyId)
-        : of([]);
-
-    orders$.subscribe((orders) => {
-      const pending = orders.filter((o: any) => o.status === 'PENDING').length;
-
-      this.store.totalFuel.set(
-        orders.reduce((sum: number, o: any) => sum + Number(o.requestedQuantity || 0), 0)
-      );
-
-      this.store.pendingOrders.set(pending);
+  constructor() {
+    effect((onCleanup) => {
+      const session = this.iam.session();
+      const context = businessContext(session);
+      untracked(() => this.data.set({ session, orders: [], requests: [], amount: null, months: [], loading: !!context, error: '' }));
+      if (!context) return;
+      const buyer = context.role === 'ROLE_BUYER';
+      const orders = buyer ? this.api.getOrdersByCompany(context.id) : this.api.getOrdersByProvider(context.id);
+      const requests = buyer ? this.api.getRequestsByBuyerCompany(context.id) : this.api.getRequestsByProvider(context.id);
+      const analytics = buyer
+        ? this.reportingApi.getBuyerAnalytics(context.id).pipe(map(a => ({ id: String(a.companyId), amount: a.totalSpent, months: a.monthlySpending })))
+        : this.reportingApi.getProviderAnalytics(context.id).pipe(map(a => ({ id: a.providerId, amount: a.totalRevenue, months: a.monthlyRevenue })));
+      const subscription = forkJoin({ orders, requests, analytics }).subscribe({
+        next: ({ orders, requests, analytics }) => {
+          if (this.iam.session() !== session) return;
+          const foreign = [...orders, ...requests].some(o => (buyer ? o.clientId : o.providerId) !== context.id);
+          if (foreign || analytics.id !== context.id) {
+            this.data.update(d => ({ ...d, loading: false, error: 'access.denied' }));
+            return;
+          }
+          this.data.set({ session, orders, requests, amount: analytics.amount, months: analytics.months, loading: false, error: '' });
+        },
+        error: () => {
+          if (this.iam.session() === session) this.data.update(d => ({ ...d, loading: false, error: 'dashboard.load-error' }));
+        },
+      });
+      onCleanup(() => subscription.unsubscribe());
     });
   }
 
-  private loadMonthlyTrend(): void {
-    const providerId = this.iam.providerId();
-    const companyId = this.iam.companyId();
-
-    if (providerId) {
-      this.reportingApi.getProviderAnalytics(String(providerId)).subscribe({
-        next: (analytics) => (this.monthlyTrend = [...analytics.monthlyRevenue]),
-        error: () => (this.monthlyTrend = []),
-      });
-    } else if (companyId) {
-      this.reportingApi.getBuyerAnalytics(String(companyId)).subscribe({
-        next: (analytics) => (this.monthlyTrend = [...analytics.monthlySpending]),
-        error: () => (this.monthlyTrend = []),
-      });
-    }
-  }
-
   formatVolume(quantity: number, unit: string): string {
-    return `${quantity.toLocaleString()} ${unit === 'LITERS' ? 'L' : unit}`;
+    return quantity.toLocaleString() + (unit ? ' ' + unit : ' (' + this.translate.instant('dashboard.unit-unavailable') + ')');
   }
-
   formatEta(order: Order): string {
-    const locale = this.translate.getCurrentLang() === 'es'
-      ? 'es-PE'
-      : 'en-US';
-
-    if (order.status === 'DELIVERED' || order.status === 'CLOSED') {
-      return this.translate.instant('dashboard.completed');
-    }
-
-    if (order.dispatchedAt) {
-      const date = new Date(order.dispatchedAt);
-
-      return date.toLocaleDateString(locale, {
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-      });
-    }
-
-    if (order.createdAt) {
-      const eta = new Date(
-        new Date(order.createdAt).getTime() + 2 * 24 * 60 * 60 * 1000
-      );
-
-      return eta.toLocaleDateString(locale, {
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-      });
-    }
-
-    return '—';
+    if (['DELIVERED', 'PENDING_PAYMENT', 'PAID'].includes(order.status)) return this.translate.instant('dashboard.completed');
+    return order.scheduledDate ? new Date(order.scheduledDate + 'T00:00:00').toLocaleDateString(this.translate.getCurrentLang() === 'es' ? 'es-PE' : 'en-US') : '—';
   }
-
-  getStatusClass(status: string): string {
-    return status?.toLowerCase().replace('_', '-') ?? '';
-  }
-
-  goToOrders(): void {
-    this.router.navigate(['/ordering/order-list']);
-  }
-
-  goToReports(): void {
-    this.router.navigate(['/reporting']);
-  }
-
-  viewOrder(order: Order): void {
-    this.router.navigate(['/ordering/order-detail', order.id]);
-  }
+  getStatusClass(status: string): string { return status?.toLowerCase().replace('_', '-') ?? ''; }
+  goToOrders(): void { this.router.navigate(['/ordering/order-list']); }
+  goToReports(): void { this.router.navigate([this.isBuyer() ? '/reporting/purchase-summary' : '/reporting/report-main']); }
+  viewOrder(order: Order): void { this.router.navigate(['/ordering/order-detail', order.id]); }
 }

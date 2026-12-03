@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
@@ -14,6 +14,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { InventoryStore } from '../../../application/inventory.store';
 import { IamStore } from '../../../../iam/application/iam.store';
 import { InventoryItem } from '../../../domain/model/inventory-item.entity';
+import { providerIdForSession } from '../../../domain/inventory-access';
 
 /**
  * @summary Vista de inventario de productos de combustible.
@@ -24,6 +25,7 @@ import { InventoryItem } from '../../../domain/model/inventory-item.entity';
 @Component({
   selector: 'app-inventory-list',
   standalone: true,
+  providers: [InventoryStore],
   imports: [
     CommonModule,
     MatTableModule,
@@ -41,7 +43,7 @@ import { InventoryItem } from '../../../domain/model/inventory-item.entity';
   templateUrl: './inventory-list.html',
   styleUrl: './inventory-list.css',
 })
-export class InventoryList implements OnInit {
+export class InventoryList {
   protected readonly store = inject(InventoryStore);
   private readonly iam = inject(IamStore);
   protected readonly searchQuery = signal('');
@@ -64,14 +66,18 @@ export class InventoryList implements OnInit {
   ];
 
   private get providerId(): string {
-    return this.iam.providerId() ?? '';
+    return providerIdForSession(this.iam.session()) ?? '';
   }
 
-  ngOnInit(): void {
-    this.store.loadInventoryByProvider(this.providerId);
+  constructor() {
+    effect(() => {
+      this.iam.session();
+      untracked(() => this.onRefresh());
+    });
   }
 
   protected onRefresh(): void {
+    this.store.reset();
     this.store.loadInventoryByProvider(this.providerId);
   }
 
@@ -90,10 +96,11 @@ export class InventoryList implements OnInit {
    * (POST /fuel-products/{id}/update-stock).
    */
   protected onUpdateStock(item: InventoryItem): void {
+    if (!this.providerId || item.providerId !== this.providerId || this.store.isLoading()) return;
     const input = window.prompt('Nuevo stock disponible:', String(item.availableQuantity));
     if (input === null) return;
     const newStock = Number(input);
-    if (Number.isNaN(newStock) || newStock < 0) return;
+    if (!input.trim() || !Number.isFinite(newStock) || newStock < 0) return;
     this.store.updateStock(item.productId, newStock);
   }
 }

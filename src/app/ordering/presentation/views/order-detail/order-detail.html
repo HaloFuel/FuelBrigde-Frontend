@@ -80,6 +80,20 @@
       </div>
 
       <div class="actions">
+        <section aria-live="polite">
+          <h3>{{ 'tracking.title' | translate }}</h3>
+          @if (trackingLoading()) { <mat-spinner diameter="24"></mat-spinner> }
+          @else if (delivery(); as delivery) {
+            <p>{{ 'delivery-status.' + delivery.status.toLowerCase() | translate }}</p>
+            <p>{{ 'tracking.scheduled' | translate }}: {{ delivery.scheduledDate | date:'mediumDate' }}</p>
+            @if (delivery.dispatchedAt) { <p>{{ 'order-detail.dispatched-at' | translate }}: {{ delivery.dispatchedAt | date:'medium' }}</p> }
+            @if (delivery.deliveredAt) { <p>{{ 'order-detail.delivered-at' | translate }}: {{ delivery.deliveredAt | date:'medium' }}</p> }
+          } @else if (trackingUnavailable()) { <p>{{ 'tracking.unavailable' | translate }}</p> }
+        </section>
+        @if (receiptError()) { <p role="alert">{{ receiptError() }}</p> }
+        @if (canReceive()) {
+          <button mat-raised-button (click)="receive()" [disabled]="receiptBusy()">{{ 'mvp.receive' | translate }}</button>
+        }
         <!-- Sin botón "Confirmar": en el backend una orden CONFIRMED ya no puede
              despacharse (dispatch exige PENDING), así que dejaba la orden sin salida.
              El avance PENDING → DISPATCHED lo hace la Saga al programar la entrega. -->

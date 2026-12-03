@@ -196,8 +196,15 @@ describe('Provider product form isolation', () => {
   afterEach(() => http.verify());
 
   function read(id = '42') {
-    return http.expectOne((req) => req.method === 'GET' && req.url.endsWith(`/fuel-products/${id}`));
+    return http.expectOne((req) => req.method === 'GET' && req.url.endsWith(`/fuel-products/mine/${id}`));
   }
+
+  it('edits inactive products through the administrative detail without commercial fallback', () => {
+    fixture.detectChanges(); read().flush({ ...product, active: false }); fixture.detectChanges();
+    expect(form().get('isActive')?.value).toBeFalse();
+    expect(fixture.nativeElement.querySelector('form')).not.toBeNull();
+    http.expectNone(req => req.url.endsWith('/fuel-products/42'));
+  });
 
   function form() {
     return fixture.debugElement.query(By.directive(FormGroupDirective)).injector.get(FormGroupDirective).form;

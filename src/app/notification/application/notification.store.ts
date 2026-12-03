@@ -1,3 +1,6 @@
+import { IamStore } from '../../iam/application/iam.store';
+import { SessionState } from '../../iam/application/session-state';
+import { BUSINESS_ROLES, validCompanyId } from '../../iam/domain/access-policy';
 import { Injectable, signal, computed, inject } from '@angular/core';
 import { retry } from 'rxjs';
 import { NotificationApi } from '../infrastructure/notification-api';
@@ -11,6 +14,14 @@ import { Notification } from '../domain/model/notification.entity';
  */
 @Injectable({ providedIn: 'root' })
 export class NotificationStore {
+  private readonly iam = inject(IamStore);
+  private readonly scope = new SessionState();
+  constructor() {
+    this.scope.onChange(() => {
+      this._notificationList.set([]); this._selectedNotification.set(null);
+      this._isLoading.set(false); this._error.set(''); this._successMsg.set('');
+    });
+  }
   private readonly api = inject(NotificationApi);
 
   private readonly _notificationList = signal<Notification[]>([]);
@@ -19,17 +30,17 @@ export class NotificationStore {
   private readonly _error = signal<string>('');
   private readonly _successMsg = signal<string>('');
 
-  public readonly notificationList = this._notificationList.asReadonly();
-  public readonly selectedNotification = this._selectedNotification.asReadonly();
+  public readonly notificationList = computed(() => this.scope.current() ? this._notificationList() : []);
+  public readonly selectedNotification = computed(() => this.scope.current() ? this._selectedNotification() : null);
   public readonly isLoading = this._isLoading.asReadonly();
   public readonly error = this._error.asReadonly();
   public readonly successMsg = this._successMsg.asReadonly();
 
   public readonly unreadNotifications = computed(() =>
-    this._notificationList().filter((n) => !n.isRead),
+    this.notificationList().filter((n) => !n.isRead),
   );
   public readonly readNotifications = computed(() =>
-    this._notificationList().filter((n) => n.isRead),
+    this.notificationList().filter((n) => n.isRead),
   );
   public readonly unreadCount = computed(() => this.unreadNotifications().length);
 
@@ -44,24 +55,25 @@ export class NotificationStore {
   );
 
   public readonly orderNotifications = computed(() =>
-    this._notificationList().filter((n) => n.isOrderEvent()),
+    this.notificationList().filter((n) => n.isOrderEvent()),
   );
   public readonly paymentNotifications = computed(() =>
-    this._notificationList().filter((n) => n.isPaymentEvent()),
+    this.notificationList().filter((n) => n.isPaymentEvent()),
   );
   public readonly deliveryNotifications = computed(() =>
-    this._notificationList().filter((n) => n.isDeliveryEvent()),
+    this.notificationList().filter((n) => n.isDeliveryEvent()),
   );
 
   loadNotificationsByUser(userId: string): void {
+    if (!validCompanyId(userId) || userId !== this.iam.session()?.id || !BUSINESS_ROLES.some(role => this.iam.session()?.hasRole(role))) return;
+    this._notificationList.set([]);
     this._isLoading.set(true);
     this._error.set('');
-    this.api.getNotificationsByUser(userId).pipe(retry(2)).subscribe({
+    this.api.getNotificationsByUser(userId).pipe(this.scope.request, retry(2)).subscribe({
       next: (notifications) => {
-        setTimeout(() => {
-          this._notificationList.set(notifications);
-          this._isLoading.set(false);
-        }, 100);
+        if (notifications.some(notification => notification.userId !== userId)) { this._error.set('access.denied'); this._isLoading.set(false); return; }
+        this._notificationList.set(notifications);
+        this._isLoading.set(false);
       },
       error: (err) => {
         this._error.set(err.message || 'Failed to load notifications');
@@ -71,14 +83,15 @@ export class NotificationStore {
   }
 
   loadUnreadNotificationsByUser(userId: string): void {
+    if (!validCompanyId(userId) || userId !== this.iam.session()?.id || !BUSINESS_ROLES.some(role => this.iam.session()?.hasRole(role))) return;
+    this._notificationList.set([]);
     this._isLoading.set(true);
     this._error.set('');
-    this.api.getUnreadNotificationsByUser(userId).pipe(retry(2)).subscribe({
+    this.api.getUnreadNotificationsByUser(userId).pipe(this.scope.request, retry(2)).subscribe({
       next: (notifications) => {
-        setTimeout(() => {
-          this._notificationList.set(notifications);
-          this._isLoading.set(false);
-        }, 100);
+        if (notifications.some(notification => notification.userId !== userId)) { this._error.set('access.denied'); this._isLoading.set(false); return; }
+        this._notificationList.set(notifications);
+        this._isLoading.set(false);
       },
       error: (err) => {
         this._error.set(err.message || 'Failed to load unread notifications');
@@ -88,10 +101,12 @@ export class NotificationStore {
   }
 
   loadNotificationById(notificationId: string): void {
+    if (!validCompanyId(this.iam.session()?.id)) return;
     this._isLoading.set(true);
     this._error.set('');
-    this.api.getNotificationById(notificationId).pipe(retry(2)).subscribe({
+    this.api.getNotificationById(notificationId).pipe(this.scope.request, retry(2)).subscribe({
       next: (notification) => {
+        if (notification.userId !== this.iam.session()?.id) { this._error.set('access.denied'); this._isLoading.set(false); return; }
         this._selectedNotification.set(notification);
         this._isLoading.set(false);
       },
@@ -103,9 +118,10 @@ export class NotificationStore {
   }
 
   markAsRead(notificationId: string): void {
+    if (!this.notificationList().some(notification => notification.id === notificationId && notification.userId === this.iam.session()?.id)) return;
     this._isLoading.set(true);
     this._error.set('');
-    this.api.markAsRead(notificationId).pipe(retry(2)).subscribe({
+    this.api.markAsRead(notificationId).pipe(this.scope.request, retry(2)).subscribe({
       next: (updated) => {
         this._notificationList.update((list) =>
           list.map((n) => (n.id === notificationId ? updated : n)),
@@ -121,10 +137,11 @@ export class NotificationStore {
   }
 
   markAllAsRead(userId: string): void {
+    if (!validCompanyId(userId) || userId !== this.iam.session()?.id || !BUSINESS_ROLES.some(role => this.iam.session()?.hasRole(role))) return;
     this._isLoading.set(true);
     this._error.set('');
     this._successMsg.set('');
-    this.api.markAllAsReadForUser(userId).pipe(retry(2)).subscribe({
+    this.api.markAllAsReadForUser(userId).pipe(this.scope.request, retry(2)).subscribe({
       next: () => {
         this._notificationList.update((list) =>
           list.map((n) => { n.markAsRead(); return n; }),

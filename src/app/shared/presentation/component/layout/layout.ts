@@ -1,4 +1,4 @@
-import { Component, computed, inject, ViewChild } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked, ViewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { MatSidenav, MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
@@ -13,7 +13,9 @@ import { LanguageSwitcher } from '../language-switcher/language-switcher';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { UserMenu } from '../user-menu/user-menu';
 import { IamStore } from '../../../../iam/application/iam.store';
-import { INVENTORY_MANAGEMENT_ROLES, PRODUCT_CATALOG_ROLES } from '../../../../inventory/domain/inventory-access';
+import { businessContext, hasPermission, Permission } from '../../../../iam/domain/access-policy';
+
+interface NavigationOption { label: string; icon: string; link: string; permission: Permission; children?: { label: string; link: string; permission: Permission }[]; }
 
 @Component({
   selector: 'app-layout',
@@ -39,6 +41,8 @@ export class Layout {
   @ViewChild(MatSidenav) drawer!: MatSidenav;
 
   private readonly iam = inject(IamStore);
+  private readonly viewSession = signal(this.iam.session());
+  protected readonly canRenderContent = computed(() => this.viewSession() === this.iam.session());
 
   sidenavMode: 'side' | 'over' = 'side';
   sidenavOpened = true;
@@ -47,69 +51,81 @@ export class Layout {
    * La gestión de inventario (crear/editar/eliminar productos) es exclusiva
    * del proveedor dueño; un comprador solo ve el catálogo de solo lectura.
    */
-  private readonly options = [
-    { label: 'nav.dashboard', icon: 'dashboard', link: '/dashboard', roles: null },
+  private readonly options: NavigationOption[] = [
+    { label: 'payments.title', icon: 'payments', link: '/payments', permission: 'payments.manage' },
+    { label: 'nav.dashboard', icon: 'dashboard', link: '/dashboard', permission: 'dashboard' },
     {
       label: 'nav.inventory',
       icon: 'inventory_2',
       link: '/inventory',
-      roles: INVENTORY_MANAGEMENT_ROLES,
+      permission: 'inventory',
       children: [
-        { label: 'inventory.product-inventory', link: '/inventory/product-inventory' },
-        { label: 'inventory.add-product', link: '/inventory/product-form' },
+        { label: 'inventory.product-inventory', link: '/inventory/product-inventory', permission: 'inventory' },
+        { label: 'inventory.add-product', link: '/inventory/product-form', permission: 'inventory' },
       ]
     },
     {
       label: 'nav.catalog',
       icon: 'inventory_2',
       link: '/catalog',
-      roles: PRODUCT_CATALOG_ROLES,
+      permission: 'catalog',
     },
     {
       label: 'nav.ordering',
       icon: 'shopping_cart',
       link: '/ordering',
-      roles: null,
+      permission: 'ordering.read',
       children: [
-        { label: 'ordering.requests', link: '/ordering/request-list' },
-        { label: 'ordering.create-request', link: '/ordering/request-form' },
-        { label: 'ordering.orders', link: '/ordering/order-list' },
+        { label: 'ordering.requests', link: '/ordering/request-list', permission: 'ordering.read' },
+        { label: 'ordering.create-request', link: '/ordering/request-form', permission: 'ordering.create' },
+        { label: 'ordering.orders', link: '/ordering/order-list', permission: 'ordering.read' },
       ],
     },
     {
       label: 'nav.fulfillment',
       icon: 'local_shipping',
       link: '/fulfillment',
-      roles: null,
+      permission: 'fulfillment.manage',
       children: [
-        { label: 'fulfillment.vehicles', link: '/fulfillment/vehicle-list' },
-        { label: 'fulfillment.drivers', link: '/fulfillment/driver-list' },
-        { label: 'fulfillment.dispatch', link: '/fulfillment/dispatch-dashboard' },
+        { label: 'fulfillment.vehicles', link: '/fulfillment/vehicle-list', permission: 'fulfillment.manage' },
+        { label: 'fulfillment.drivers', link: '/fulfillment/driver-list', permission: 'fulfillment.manage' },
+        { label: 'fulfillment.dispatch', link: '/fulfillment/dispatch-dashboard', permission: 'fulfillment.manage' },
       ],
     },
     {
       label: 'nav.reports',
       icon: 'analytics',
-      roles: null,
+      permission: 'reporting.sales',
       link: '/reporting',
       children: [
-        { label: 'reporting.supplier-dashboard', link: '/reporting/report-main' },
-        { label: 'reporting.client-portfolio', link: '/reporting/client-reports' },
+        { label: 'reporting.supplier-dashboard', link: '/reporting/report-main', permission: 'reporting.sales' },
+        { label: 'reporting.client-portfolio', link: '/reporting/client-reports', permission: 'reporting.sales' },
       ],
     },
   ];
 
   readonly visibleOptions = computed(() => {
     const session = this.iam.session();
-    return this.options.filter((option) =>
-      !option.roles || option.roles.some((role) => session?.hasRole(role)),
-    );
+    const options = this.options.filter((option) => hasPermission(session, option.permission))
+      .map((option) => ({ ...option, children: option.children?.filter((child) => hasPermission(session, child.permission)) }));
+    if (hasPermission(session, 'reporting.purchases')) {
+      options.push({ label: 'nav.purchase-reports', icon: 'analytics', link: '/reporting/purchase-summary', permission: 'reporting.purchases', children: undefined });
+    }
+    return options;
   });
 
   constructor(
     private router: Router,
     private observer: BreakpointObserver,
   ) {
+    effect(() => {
+      const session = this.iam.session();
+      if (session !== this.viewSession()) {
+        untracked(() => this.router.navigateByUrl(businessContext(session) ? '/dashboard' : '/iam').then(() => {
+          if (this.iam.session() === session) this.viewSession.set(session);
+        }));
+      }
+    });
     this.observer.observe(['(max-width: 768px)']).subscribe((result) => {
       if (result.matches) {
         this.sidenavMode = 'over';

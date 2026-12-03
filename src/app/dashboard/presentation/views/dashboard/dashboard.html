@@ -1,11 +1,18 @@
 
+@if (!context()) {
+  <p role="alert">{{ 'access.invalid-company' | translate }}</p>
+} @else if (loading()) {
+  <mat-spinner diameter="40"></mat-spinner>
+} @else if (error()) {
+  <p role="alert">{{ error() | translate }}</p>
+} @else {
 <div class="dashboard-container">
 
   <!-- Page Header -->
   <div class="page-header">
     <div>
       <h1 class="page-title">{{ 'dashboard.title' | translate }}</h1>
-      <p class="page-subtitle">{{ 'dashboard.subtitle' | translate }}</p>
+      <p class="page-subtitle">{{ (isBuyer() ? 'dashboard.buyer-subtitle' : 'dashboard.subtitle') | translate }}</p>
     </div>
   </div>
 
@@ -17,10 +24,14 @@
           <mat-icon>local_gas_station</mat-icon>
         </div>
         <div class="kpi-info">
-          <span class="kpi-label">{{ 'dashboard.total-fuel' | translate }}</span>
+          <span class="kpi-label">{{ (isBuyer() ? 'dashboard.total-purchased' : 'dashboard.total-fuel') | translate }}</span>
           <span class="kpi-value">
-            {{ (totalFuel() / 1000 | number:'1.1-1') }}k
-            <span class="kpi-unit">{{ 'unit.liters' | translate }}</span>
+            @for (volume of volumes().values; track volume.unit) {
+              <span>{{ volume.quantity | number:'1.0-2' }} {{ volume.unit }}</span>
+            }
+            @if (volumes().unknown) {
+              <span class="kpi-unit">{{ 'dashboard.unit-unavailable' | translate }}</span>
+            } @else if (volumes().values.length === 0) { <span>0</span> }
           </span>
         </div>
       </mat-card-content>
@@ -39,10 +50,25 @@
     </mat-card>
   </div>
 
-  <!-- Selling Trend Chart -->
+  <div class="kpi-row">
+    <mat-card class="kpi-card"><mat-card-content>
+      <span class="kpi-label">{{ 'dashboard.active-orders' | translate }}</span>
+      <span class="kpi-value">{{ activeOrders().length }}</span>
+    </mat-card-content></mat-card>
+    <mat-card class="kpi-card"><mat-card-content>
+      <span class="kpi-label">{{ 'dashboard.completed-orders' | translate }}</span>
+      <span class="kpi-value">{{ completedOrders() }}</span>
+    </mat-card-content></mat-card>
+    <mat-card class="kpi-card"><mat-card-content>
+      <span class="kpi-label">{{ (isBuyer() ? 'dashboard.fuel-spending' : 'dashboard.sales-revenue') | translate }}</span>
+      <span class="kpi-value">S/ {{ amount() | number:'1.2-2' }}</span>
+    </mat-card-content></mat-card>
+  </div>
+
+  <!-- Trend from actual completed payments -->
   <mat-card class="chart-card" (click)="goToReports()" style="cursor:pointer">
     <mat-card-content>
-      <app-trend-chart [monthlyData]="monthlyTrend"></app-trend-chart>
+      <app-trend-chart [monthlyData]="monthlyTrend()" [mode]="isBuyer() ? 'buyer' : 'provider'"></app-trend-chart>
     </mat-card-content>
   </mat-card>
 
@@ -129,3 +155,4 @@
   </mat-card>
 
 </div>
+}

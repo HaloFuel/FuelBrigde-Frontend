@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Observable, catchError, forkJoin, map, of, switchMap } from 'rxjs';
+import { Observable, catchError, forkJoin, map, of, switchMap, throwError } from 'rxjs';
 import { ErrorHandlingEnabledBaseType } from '../../shared/infrastructure/error-handling-enabled-base-type';
 import { environment } from '../../../environments/environment';
 import { ClientPortfolio } from '../domain/model/client-portfolio.entity';
@@ -26,6 +26,7 @@ export class ClientPortfolioApiEndpoint extends ErrorHandlingEnabledBaseType {
   getClientPortfolio(providerId: string): Observable<ClientPortfolio[]> {
     return this.http.get<FuelOrderResource[]>(`${ordersUrl}/provider/${providerId}`).pipe(
       switchMap((orders) => {
+        if (orders.some(order => String(order.providerId) !== providerId)) return throwError(() => new Error('Access denied'));
         if (orders.length === 0) return of([]);
 
         const companyIds = Array.from(new Set(orders.map((o) => o.companyId)));

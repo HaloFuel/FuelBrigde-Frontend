@@ -48,6 +48,13 @@ export class ProductApiEndpoint extends InventoryErrorHandling {
     );
   }
 
+  getOwnProductById(productId: string): Observable<FuelProduct> {
+    return this.http.get<ProductResource>(`${productsUrl}/mine/${productId}`).pipe(
+      map(resource => this.assembler.toEntityFromResource(resource)),
+      catchError(this.handleError(`Failed to fetch own product with id ${productId}`)),
+    );
+  }
+
   createProduct(payload: CreateProductPayload): Observable<FuelProduct> {
     const body = this.assembler.toCreateBodyFromPayload(payload);
     return this.http.post<ProductResource>(productsUrl, body).pipe(

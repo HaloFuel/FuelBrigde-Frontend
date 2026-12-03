@@ -1,5 +1,40 @@
 {
+  "mvp": {
+    "refresh": "Actualizar",
+    "order": "Pedido",
+    "request": "Solicitar combustible",
+    "assign-dispatch": "Asignar y despachar",
+    "dispatch-explanation": "Asignar vehículo y conductor reserva el stock y despacha el pedido.",
+    "assignment-invalid": "Selecciona un vehículo y conductor disponibles, un pedido pendiente y la fecha de entrega.",
+    "capacity-unit": "El vehículo debe tener capacidad suficiente en la misma unidad de la solicitud. No se convierten unidades desconocidas.",
+    "receive": "Confirmar combustible recibido",
+    "product-invalid": "El producto no está disponible o su proveedor o unidad ya no coincide. Actualiza el catálogo e inténtalo de nuevo."
+  },
+  "payments": {
+    "title": "Pagos",
+    "instructions": "Registra el pago acordado fuera de FuelBridge. Esta pantalla no cobra tarjetas ni transfiere dinero. Completa el registro con la referencia real de la transacción después de confirmar la recepción.",
+    "method": "Método de pago",
+    "register": "Registrar pago",
+    "reference": "Referencia real de la transacción",
+    "complete": "Confirmar pago registrado",
+    "after-receipt": "El pago puede completarse después de que el comprador confirme la recepción.",
+    "empty": "No hay pagos registrados.",
+    "methods": {
+      "BANK_TRANSFER": "Transferencia bancaria",
+      "CREDIT_CARD": "Tarjeta de crédito",
+      "DEBIT_CARD": "Tarjeta de débito",
+      "CASH": "Efectivo"
+    },
+    "status": {
+      "PENDING": "Pendiente",
+      "COMPLETED": "Completado",
+      "FAILED": "Fallido",
+      "REFUNDED": "Reembolsado"
+    }
+  },
+  "tracking": { "title": "Seguimiento de entrega", "scheduled": "Entrega programada", "unavailable": "El seguimiento de la entrega no está disponible en este momento." },
   "nav": {
+    "purchase-reports": "Reportes de compras",
     "dashboard": "Tablero",
     "inventory": "Inventario",
     "catalog": "Catálogo",
@@ -8,7 +43,18 @@
     "notifications": "Notificaciones",
     "reports": "Reportes"
   },
+  "access": {"denied":"Acceso denegado.","invalid-company":"Se requiere una asociación empresarial válida."},
   "dashboard": {
+    "buyer-subtitle": "Resumen de tus compras de combustible",
+    "total-purchased": "Combustible comprado (pedidos)",
+    "purchase-trend": "Tendencia de compras",
+    "purchase-subtitle": "Gastos de pagos completados, por mes",
+    "purchase-empty": "Aún no hay compras registradas",
+    "fuel-spending": "Gastos en combustible",
+    "sales-revenue": "Ingresos por ventas",
+    "completed-orders": "Pedidos entregados",
+    "unit-unavailable": "Unidad no disponible; no se pueden combinar cantidades",
+    "load-error": "No se pudo cargar el tablero de tu empresa. Intenta nuevamente.",
     "title": "Tablero",
     "subtitle": "Resumen de tu logística",
     "total-fuel": "Total de Combustible Vendido",

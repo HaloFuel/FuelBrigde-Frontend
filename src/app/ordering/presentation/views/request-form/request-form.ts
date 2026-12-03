@@ -1,4 +1,9 @@
-import { Component, inject } from '@angular/core';
+import { InventoryApi } from '../../../../inventory/infrastructure/inventory-api';
+import { SessionState } from '../../../../iam/application/session-state';
+import { fuelUnit } from '../../../../shared/domain/fuel-unit';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { companyForRole, hasPermission } from '../../../../iam/domain/access-policy';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { OrderingStore } from '../../../application/ordering.store';
@@ -39,11 +44,17 @@ export class RequestForm {
   private router = inject(Router);
   readonly store = inject(OrderingStore);
   private readonly iam = inject(IamStore);
+  private readonly inventory = inject(InventoryApi);
+  private readonly scope = new SessionState();
+  readonly productLoading = signal(false);
+  readonly productError = signal('');
+  readonly productName = signal('');
+  readonly canCreate = computed(() => hasPermission(this.iam.session(), 'ordering.create'));
 
   // Reactive form group for fuel request creation and editing
   // Los IDs del backend son numéricos (Long autoincremental): 1, 2, 101...
   // minLength(3) rechazaba todo ID menor a 100.
-  private static readonly numericId = Validators.pattern(/^\d+$/);
+  private static readonly numericId = Validators.pattern(/^[1-9]\d*$/);
 
   form = this.fb.group({
     clientId:            new FormControl<string>('',   { nonNullable: true, validators: [Validators.required, RequestForm.numericId] }),
@@ -72,13 +83,36 @@ export class RequestForm {
 
   constructor() {
     // El comprador solo puede pedir para su propia empresa: se toma de la sesión.
-    const companyId = this.iam.companyId();
-    if (companyId) {
-      this.form.controls.clientId.setValue(companyId);
-      this.form.controls.clientId.disable();
-    }
+    effect(() => {
+      const companyId = companyForRole(this.iam.session(), 'ROLE_BUYER');
+      untracked(() => {
+        this.form.reset({ clientId: companyId ?? '', unit: 'LITERS' });
+        this.form.controls.clientId.disable();
+        const request = this.requestId ? this.store.getRequestById(this.requestId)() : undefined;
+        if (request && request.clientId === companyId) {
+          this.form.patchValue({ providerId: request.providerId, productId: request.productId,
+            quantity: request.quantity, unit: request.unit, deliveryAddress: request.deliveryAddress,
+            desiredDeliveryDate: request.desiredDeliveryDate ? new Date(request.desiredDeliveryDate) : null });
+        }
+      });
+    });
 
-    this.route.params.subscribe(params => {
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(params => {
+      const id = params.get('productId');
+      if (!id || !/^[1-9]\d*$/.test(id) || !this.canCreate()) return;
+      this.productLoading.set(true);
+      this.inventory.getProductById(id).pipe(this.scope.request).subscribe({
+        next: product => {
+          this.productLoading.set(false);
+          if (product.id !== id || !product.isActive || !fuelUnit(product.unit)) { this.productError.set('mvp.product-invalid'); return; }
+          this.productName.set(product.name);
+          this.form.patchValue({ providerId: product.providerId, productId: product.id, unit: fuelUnit(product.unit) });
+          this.form.controls.providerId.disable(); this.form.controls.productId.disable(); this.form.controls.unit.disable();
+        }, error: () => { this.productLoading.set(false); this.productError.set('mvp.product-invalid'); },
+      });
+    });
+
+    this.route.params.pipe(takeUntilDestroyed()).subscribe(params => {
       this.requestId = params['id'] ?? null;
       this.isEdit    = !!this.requestId;
       if (this.isEdit && this.requestId) {
@@ -104,7 +138,8 @@ export class RequestForm {
    */
 
   submit() {
-    if (this.form.invalid) return;
+    if (!this.canCreate()) return;
+    if (this.form.invalid || this.productLoading() || this.store.loading()) return;
 
     // getRawValue incluye clientId aunque esté deshabilitado (tomado de la sesión).
     const value   = this.form.getRawValue();
@@ -133,7 +168,18 @@ export class RequestForm {
     // /fuel-requests/{id}); toda solicitud enviada se crea de nuevo.
     // Se navega solo cuando el backend confirma: así un error queda visible en
     // el formulario y la lista no se recarga antes de que exista la solicitud.
-    this.store.addRequest(request, () => this.router.navigate(['/ordering/request-list']).then());
+    this.productLoading.set(true); this.productError.set('');
+    this.inventory.getProductById(value.productId).pipe(this.scope.request).subscribe({
+      next: product => {
+        this.productLoading.set(false);
+        if (product.id !== value.productId || !product.isActive || product.providerId !== value.providerId || !fuelUnit(product.unit) || fuelUnit(product.unit) !== fuelUnit(value.unit)) {
+          this.productError.set('mvp.product-invalid'); return;
+        }
+        // Use the product's actual contract unit, without converting quantity or price.
+        request.unit = product.unit;
+        this.store.addRequest(request, () => this.router.navigate(['/ordering/request-list']).then());
+      }, error: () => { this.productLoading.set(false); this.productError.set('mvp.product-invalid'); },
+    });
   }
 
 

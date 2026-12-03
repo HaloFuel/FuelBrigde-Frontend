@@ -1,4 +1,7 @@
-import { Injectable, signal, computed } from '@angular/core';
+import { IamStore } from '../../iam/application/iam.store';
+import { SessionState } from '../../iam/application/session-state';
+import { companyForRole, hasPermission } from '../../iam/domain/access-policy';
+import { Injectable, signal, computed, inject } from '@angular/core';
 import { retry } from 'rxjs';
 import { FulfillmentApi } from '../infrastructure/fulfillment-api';
 import { Vehicle, CreateVehiclePayload, UpdateVehiclePayload } from '../domain/model/vehicle.entity';
@@ -12,6 +15,8 @@ import { Delivery, CreateDeliveryPayload } from '../domain/model/delivery.entity
  */
 @Injectable({ providedIn: 'root' })
 export class FulfillmentStore {
+  private readonly iam = inject(IamStore);
+  private readonly scope = new SessionState();
   // ── State ────────────────────────────────────────────────────────────────
   private readonly _vehicleList = signal<Vehicle[]>([]);
   private readonly _selectedVehicle = signal<Vehicle | null>(null);
@@ -24,59 +29,66 @@ export class FulfillmentStore {
   private readonly _successMsg = signal<string>('');
 
   // ── Public Readonly Signals ──────────────────────────────────────────────
-  public readonly vehicleList = this._vehicleList.asReadonly();
-  public readonly selectedVehicle = this._selectedVehicle.asReadonly();
-  public readonly driverList = this._driverList.asReadonly();
-  public readonly selectedDriver = this._selectedDriver.asReadonly();
-  public readonly deliveryList = this._deliveryList.asReadonly();
-  public readonly selectedDelivery = this._selectedDelivery.asReadonly();
+  public readonly vehicleList = computed(() => this.scope.current() ? this._vehicleList() : []);
+  public readonly selectedVehicle = computed(() => this.scope.current() ? this._selectedVehicle() : null);
+  public readonly driverList = computed(() => this.scope.current() ? this._driverList() : []);
+  public readonly selectedDriver = computed(() => this.scope.current() ? this._selectedDriver() : null);
+  public readonly deliveryList = computed(() => this.scope.current() ? this._deliveryList() : []);
+  public readonly selectedDelivery = computed(() => this.scope.current() ? this._selectedDelivery() : null);
   public readonly isLoading = this._isLoading.asReadonly();
   public readonly error = this._error.asReadonly();
   public readonly successMsg = this._successMsg.asReadonly();
 
   // ── Computed ─────────────────────────────────────────────────────────────
   public readonly availableVehicles = computed(() =>
-    this._vehicleList().filter((vehicle) => vehicle.status === 'AVAILABLE'),
+    this.vehicleList().filter((vehicle) => vehicle.status === 'AVAILABLE'),
   );
 
   public readonly inRouteVehicles = computed(() =>
-    this._vehicleList().filter((vehicle) => vehicle.status === 'IN_ROUTE'),
+    this.vehicleList().filter((vehicle) => vehicle.status === 'IN_ROUTE'),
   );
 
   public readonly availableDrivers = computed(() =>
-    this._driverList().filter((driver) => driver.status === 'AVAILABLE'),
+    this.driverList().filter((driver) => driver.status === 'AVAILABLE'),
   );
 
   public readonly assignedDrivers = computed(() =>
-    this._driverList().filter((driver) => driver.status === 'ASSIGNED'),
+    this.driverList().filter((driver) => driver.status === 'ASSIGNED'),
   );
 
   public readonly activeDeliveries = computed(() =>
-    this._deliveryList().filter(
+    this.deliveryList().filter(
       (delivery) => delivery.status === 'SCHEDULED' || delivery.status === 'DISPATCHED',
     ),
   );
 
   public readonly completedDeliveries = computed(() =>
-    this._deliveryList().filter((delivery) => delivery.status === 'DELIVERED'),
+    this.deliveryList().filter((delivery) => delivery.status === 'DELIVERED'),
   );
 
-  constructor(private api: FulfillmentApi) {}
+  constructor(private api: FulfillmentApi) {
+    this.scope.onChange(() => {
+      this._vehicleList.set([]); this._driverList.set([]); this._deliveryList.set([]);
+      this._selectedVehicle.set(null); this._selectedDriver.set(null); this._selectedDelivery.set(null);
+      this._isLoading.set(false); this._error.set(''); this._successMsg.set('');
+    });
+  }
 
   // ── Vehicle Operations ───────────────────────────────────────────────────
   loadVehiclesByProvider(providerId: string): void {
+    if (!hasPermission(this.iam.session(), 'fulfillment.manage')) return;
+    if (providerId !== companyForRole(this.iam.session(), 'ROLE_PROVIDER')) return;
     this._isLoading.set(true);
     this._error.set('');
 
     this.api
       .getVehiclesByProvider(providerId)
-      .pipe(retry(2))
+      .pipe(this.scope.request, retry(2))
       .subscribe({
         next: (vehicles) => {
-          setTimeout(() => {
-            this._vehicleList.set(vehicles);
-            this._isLoading.set(false);
-          }, 100);
+          if (vehicles.some(item => item.providerId !== providerId)) { this._error.set('access.denied'); this._isLoading.set(false); return; }
+          this._vehicleList.set(vehicles);
+          this._isLoading.set(false);
         },
         error: (err) => {
           this._error.set(err.message || 'Failed to load vehicles');
@@ -86,18 +98,19 @@ export class FulfillmentStore {
   }
 
   loadAvailableVehicles(providerId: string): void {
+    if (!hasPermission(this.iam.session(), 'fulfillment.manage')) return;
+    if (providerId !== companyForRole(this.iam.session(), 'ROLE_PROVIDER')) return;
     this._isLoading.set(true);
     this._error.set('');
 
     this.api
       .getAvailableVehicles(providerId)
-      .pipe(retry(2))
+      .pipe(this.scope.request, retry(2))
       .subscribe({
         next: (vehicles) => {
-          setTimeout(() => {
-            this._vehicleList.set(vehicles);
-            this._isLoading.set(false);
-          }, 100);
+          if (vehicles.some(item => item.providerId !== providerId)) { this._error.set('access.denied'); this._isLoading.set(false); return; }
+          this._vehicleList.set(vehicles);
+          this._isLoading.set(false);
         },
         error: (err) => {
           this._error.set(err.message || 'Failed to load available vehicles');
@@ -107,15 +120,18 @@ export class FulfillmentStore {
   }
 
   registerVehicle(payload: CreateVehiclePayload, onSuccess?: () => void): void {
+    if (!hasPermission(this.iam.session(), 'fulfillment.manage')) return;
+    if (payload.providerId !== companyForRole(this.iam.session(), 'ROLE_PROVIDER')) return;
     this._isLoading.set(true);
     this._error.set('');
     this._successMsg.set('');
 
     this.api
       .registerVehicle(payload)
-      .pipe(retry(2))
+      .pipe(this.scope.request, retry(2))
       .subscribe({
         next: (vehicle) => {
+          if (vehicle.providerId !== companyForRole(this.iam.session(), 'ROLE_PROVIDER')) { this._error.set('access.denied'); this._isLoading.set(false); return; }
           this._vehicleList.update((list) => [...list, vehicle]);
           this._successMsg.set('Vehicle registered successfully');
           this._isLoading.set(false);
@@ -128,16 +144,20 @@ export class FulfillmentStore {
       });
   }
 
-  loadVehicleById(vehicleId: string): void {
+  loadVehicleById(vehicleId: string, onSuccess?: () => void): void {
+    if (!hasPermission(this.iam.session(), 'fulfillment.manage')) return;
+    this._selectedVehicle.set(null);
     this._isLoading.set(true);
     this._error.set('');
     this.api
       .getVehicleById(vehicleId)
-      .pipe(retry(2))
+      .pipe(this.scope.request, retry(2))
       .subscribe({
         next: (vehicle) => {
+          if (vehicle.providerId !== companyForRole(this.iam.session(), 'ROLE_PROVIDER')) { this._error.set('access.denied'); this._isLoading.set(false); return; }
           this._selectedVehicle.set(vehicle);
           this._isLoading.set(false);
+          onSuccess?.();
         },
         error: (err) => {
           this._error.set(err.message || 'Failed to load vehicle');
@@ -151,13 +171,15 @@ export class FulfillmentStore {
    * todos los campos del formulario.
    */
   updateVehicle(vehicleId: string, payload: UpdateVehiclePayload, onSuccess?: () => void): void {
+    if (!hasPermission(this.iam.session(), 'fulfillment.manage')) return;
     this._isLoading.set(true);
     this._error.set('');
     this.api
       .updateVehicle(vehicleId, payload)
-      .pipe(retry(2))
+      .pipe(this.scope.request, retry(2))
       .subscribe({
         next: (vehicle) => {
+          if (vehicle.providerId !== companyForRole(this.iam.session(), 'ROLE_PROVIDER')) { this._error.set('access.denied'); this._isLoading.set(false); return; }
           this._vehicleList.update((list) => list.map((v) => (v.id === vehicleId ? vehicle : v)));
           this._selectedVehicle.set(vehicle);
           this._successMsg.set('Vehicle updated successfully');
@@ -172,11 +194,12 @@ export class FulfillmentStore {
   }
 
   deleteVehicle(vehicleId: string): void {
+    if (!hasPermission(this.iam.session(), 'fulfillment.manage')) return;
     this._isLoading.set(true);
     this._error.set('');
     this.api
       .deleteVehicle(vehicleId)
-      .pipe(retry(2))
+      .pipe(this.scope.request, retry(2))
       .subscribe({
         next: () => {
           this._vehicleList.update((list) => list.filter((v) => v.id !== vehicleId));
@@ -191,18 +214,19 @@ export class FulfillmentStore {
 
   // ── Driver Operations ────────────────────────────────────────────────────
   loadDriversByProvider(providerId: string): void {
+    if (!hasPermission(this.iam.session(), 'fulfillment.manage')) return;
+    if (providerId !== companyForRole(this.iam.session(), 'ROLE_PROVIDER')) return;
     this._isLoading.set(true);
     this._error.set('');
 
     this.api
       .getDriversByProvider(providerId)
-      .pipe(retry(2))
+      .pipe(this.scope.request, retry(2))
       .subscribe({
         next: (drivers) => {
-          setTimeout(() => {
-            this._driverList.set(drivers);
-            this._isLoading.set(false);
-          }, 100);
+          if (drivers.some(item => item.providerId !== providerId)) { this._error.set('access.denied'); this._isLoading.set(false); return; }
+          this._driverList.set(drivers);
+          this._isLoading.set(false);
         },
         error: (err) => {
           this._error.set(err.message || 'Failed to load drivers');
@@ -212,18 +236,19 @@ export class FulfillmentStore {
   }
 
   loadAvailableDrivers(providerId: string): void {
+    if (!hasPermission(this.iam.session(), 'fulfillment.manage')) return;
+    if (providerId !== companyForRole(this.iam.session(), 'ROLE_PROVIDER')) return;
     this._isLoading.set(true);
     this._error.set('');
 
     this.api
       .getAvailableDrivers(providerId)
-      .pipe(retry(2))
+      .pipe(this.scope.request, retry(2))
       .subscribe({
         next: (drivers) => {
-          setTimeout(() => {
-            this._driverList.set(drivers);
-            this._isLoading.set(false);
-          }, 100);
+          if (drivers.some(item => item.providerId !== providerId)) { this._error.set('access.denied'); this._isLoading.set(false); return; }
+          this._driverList.set(drivers);
+          this._isLoading.set(false);
         },
         error: (err) => {
           this._error.set(err.message || 'Failed to load available drivers');
@@ -233,15 +258,18 @@ export class FulfillmentStore {
   }
 
   registerDriver(payload: CreateDriverPayload, onSuccess?: () => void): void {
+    if (!hasPermission(this.iam.session(), 'fulfillment.manage')) return;
+    if (payload.providerId !== companyForRole(this.iam.session(), 'ROLE_PROVIDER')) return;
     this._isLoading.set(true);
     this._error.set('');
     this._successMsg.set('');
 
     this.api
       .registerDriver(payload)
-      .pipe(retry(2))
+      .pipe(this.scope.request, retry(2))
       .subscribe({
         next: (driver) => {
+          if (driver.providerId !== companyForRole(this.iam.session(), 'ROLE_PROVIDER')) { this._error.set('access.denied'); this._isLoading.set(false); return; }
           this._driverList.update((list) => [...list, driver]);
           this._successMsg.set('Driver registered successfully');
           this._isLoading.set(false);
@@ -254,16 +282,20 @@ export class FulfillmentStore {
       });
   }
 
-  loadDriverById(driverId: string): void {
+  loadDriverById(driverId: string, onSuccess?: () => void): void {
+    if (!hasPermission(this.iam.session(), 'fulfillment.manage')) return;
+    this._selectedDriver.set(null);
     this._isLoading.set(true);
     this._error.set('');
     this.api
       .getDriverById(driverId)
-      .pipe(retry(2))
+      .pipe(this.scope.request, retry(2))
       .subscribe({
         next: (driver) => {
+          if (driver.providerId !== companyForRole(this.iam.session(), 'ROLE_PROVIDER')) { this._error.set('access.denied'); this._isLoading.set(false); return; }
           this._selectedDriver.set(driver);
           this._isLoading.set(false);
+          onSuccess?.();
         },
         error: (err) => {
           this._error.set(err.message || 'Failed to load driver');
@@ -277,13 +309,15 @@ export class FulfillmentStore {
    * todos los campos del formulario.
    */
   updateDriver(driverId: string, payload: UpdateDriverPayload, onSuccess?: () => void): void {
+    if (!hasPermission(this.iam.session(), 'fulfillment.manage')) return;
     this._isLoading.set(true);
     this._error.set('');
     this.api
       .updateDriver(driverId, payload)
-      .pipe(retry(2))
+      .pipe(this.scope.request, retry(2))
       .subscribe({
         next: (driver) => {
+          if (driver.providerId !== companyForRole(this.iam.session(), 'ROLE_PROVIDER')) { this._error.set('access.denied'); this._isLoading.set(false); return; }
           this._driverList.update((list) => list.map((d) => (d.id === driverId ? driver : d)));
           this._selectedDriver.set(driver);
           this._successMsg.set('Driver updated successfully');
@@ -298,11 +332,12 @@ export class FulfillmentStore {
   }
 
   deleteDriver(driverId: string): void {
+    if (!hasPermission(this.iam.session(), 'fulfillment.manage')) return;
     this._isLoading.set(true);
     this._error.set('');
     this.api
       .deleteDriver(driverId)
-      .pipe(retry(2))
+      .pipe(this.scope.request, retry(2))
       .subscribe({
         next: () => {
           this._driverList.update((list) => list.filter((d) => d.id !== driverId));
@@ -317,14 +352,17 @@ export class FulfillmentStore {
 
   // ── Delivery Operations ──────────────────────────────────────────────────
   loadDeliveriesByProvider(providerId: string): void {
+    if (!hasPermission(this.iam.session(), 'fulfillment.manage')) return;
+    if (providerId !== companyForRole(this.iam.session(), 'ROLE_PROVIDER')) return;
     this._isLoading.set(true);
     this._error.set('');
 
     this.api
       .getDeliveriesByProvider(providerId)
-      .pipe(retry(2))
+      .pipe(this.scope.request, retry(2))
       .subscribe({
         next: (deliveries) => {
+          if (deliveries.some(item => item.providerId !== providerId)) { this._error.set('access.denied'); this._isLoading.set(false); return; }
           this._deliveryList.set(deliveries); // sin setTimeout
           this._isLoading.set(false);
         },
@@ -336,18 +374,18 @@ export class FulfillmentStore {
   }
 
   loadDeliveryByOrder(orderId: string): void {
+    if (!hasPermission(this.iam.session(), 'fulfillment.manage')) return;
     this._isLoading.set(true);
     this._error.set('');
 
     this.api
       .getDeliveryByOrder(orderId)
-      .pipe(retry(2))
+      .pipe(this.scope.request, retry(2))
       .subscribe({
         next: (delivery) => {
-          setTimeout(() => {
-            this._selectedDelivery.set(delivery);
-            this._isLoading.set(false);
-          }, 100);
+          if (delivery.providerId !== companyForRole(this.iam.session(), 'ROLE_PROVIDER')) { this._error.set('access.denied'); this._isLoading.set(false); return; }
+          this._selectedDelivery.set(delivery);
+          this._isLoading.set(false);
         },
         error: (err) => {
           this._error.set(err.message || 'Failed to load delivery');
@@ -361,15 +399,18 @@ export class FulfillmentStore {
    * y vehículo, reserva stock, despacha el pedido). Si falla, responde 404
    * o 409 con el motivo, que queda disponible en error().
    */
-  createDelivery(payload: CreateDeliveryPayload, onSuccess?: () => void): void {
+  createDelivery(payload: CreateDeliveryPayload, onSuccess?: () => void, onError?: () => void): void {
+    if (!hasPermission(this.iam.session(), 'fulfillment.manage')) return;
+    if (payload.providerId !== companyForRole(this.iam.session(), 'ROLE_PROVIDER')) return;
     this._isLoading.set(true);
     this._error.set('');
     this._successMsg.set('');
 
     this.api
-      .createDelivery(payload)
+      .createDelivery(payload).pipe(this.scope.request)
       .subscribe({
         next: (delivery) => {
+          if (delivery.providerId !== companyForRole(this.iam.session(), 'ROLE_PROVIDER')) { this._error.set('access.denied'); this._isLoading.set(false); onError?.(); return; }
           this._deliveryList.update((list) => [...list, delivery]);
           this._successMsg.set('Delivery scheduled successfully');
           this._isLoading.set(false);
@@ -377,20 +418,23 @@ export class FulfillmentStore {
         },
         error: (err) => {
           this._error.set(err.message || 'Failed to schedule delivery');
+          onError?.();
           this._isLoading.set(false);
         },
       });
   }
 
   dispatchDelivery(deliveryId: string, onSuccess?: () => void): void {
+    if (!hasPermission(this.iam.session(), 'fulfillment.manage')) return;
     this._isLoading.set(true);
     this._error.set('');
     this._successMsg.set('');
 
     this.api
-      .dispatchDelivery(deliveryId)
+      .dispatchDelivery(deliveryId).pipe(this.scope.request)
       .subscribe({
         next: (delivery) => {
+          if (delivery.providerId !== companyForRole(this.iam.session(), 'ROLE_PROVIDER')) { this._error.set('access.denied'); this._isLoading.set(false); return; }
           this._deliveryList.update((list) => list.map((d) => (d.id === deliveryId ? delivery : d)));
           this._successMsg.set('Delivery dispatched successfully');
           this._isLoading.set(false);
@@ -404,14 +448,16 @@ export class FulfillmentStore {
   }
 
   completeDelivery(deliveryId: string, onSuccess?: () => void): void {
+    if (!hasPermission(this.iam.session(), 'fulfillment.manage')) return;
     this._isLoading.set(true);
     this._error.set('');
     this._successMsg.set('');
 
     this.api
-      .completeDelivery(deliveryId)
+      .completeDelivery(deliveryId).pipe(this.scope.request)
       .subscribe({
         next: (delivery) => {
+          if (delivery.providerId !== companyForRole(this.iam.session(), 'ROLE_PROVIDER')) { this._error.set('access.denied'); this._isLoading.set(false); return; }
           this._deliveryList.update((list) => list.map((d) => (d.id === deliveryId ? delivery : d)));
           this._successMsg.set('Delivery completed successfully');
           this._isLoading.set(false);
@@ -425,14 +471,16 @@ export class FulfillmentStore {
   }
 
   failDelivery(deliveryId: string, reason: string, onSuccess?: () => void): void {
+    if (!hasPermission(this.iam.session(), 'fulfillment.manage')) return;
     this._isLoading.set(true);
     this._error.set('');
     this._successMsg.set('');
 
     this.api
-      .failDelivery(deliveryId, reason)
+      .failDelivery(deliveryId, reason).pipe(this.scope.request)
       .subscribe({
         next: (delivery) => {
+          if (delivery.providerId !== companyForRole(this.iam.session(), 'ROLE_PROVIDER')) { this._error.set('access.denied'); this._isLoading.set(false); return; }
           this._deliveryList.update((list) => list.map((d) => (d.id === deliveryId ? delivery : d)));
           this._successMsg.set('Delivery marked as failed');
           this._isLoading.set(false);

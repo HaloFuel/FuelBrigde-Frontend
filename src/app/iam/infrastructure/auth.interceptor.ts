@@ -14,7 +14,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const isAuthEndpoint = req.url.includes('/authentication/sign-in') || req.url.includes('/authentication/sign-up');
   const token = SessionStorage.getToken();
 
-  if (!token || isAuthEndpoint) {
+  if (!token || isAuthEndpoint || req.headers.has('Authorization')) {
     return next(req);
   }
 

@@ -11,7 +11,8 @@ const productsUrl = `${environment.serverBasePath}${environment.inventoryEndpoin
 /**
  * @summary Endpoint API para la vista de inventario (stock por proveedor).
  * @remarks El "inventario" no es un recurso aparte del backend: se arma a
- * partir de GET /fuel-products/provider/{id}. Cambiar el stock llama a
+ * partir de GET /fuel-products/mine (proveedor derivado del JWT, activos e
+ * inactivos). Cambiar el stock llama a
  * POST /fuel-products/{id}/update-stock. No hay reserva de stock desde esta
  * pantalla: las reservas las hace Fulfillment al programar una entrega.
  */
@@ -22,10 +23,10 @@ export class InventoryApiEndpoint extends InventoryErrorHandling {
     super();
   }
 
-  getByProvider(providerId: string): Observable<InventoryItem[]> {
-    return this.http.get<ProductResource[]>(`${productsUrl}/provider/${providerId}`).pipe(
+  getOwnStock(): Observable<InventoryItem[]> {
+    return this.http.get<ProductResource[]>(`${productsUrl}/mine`).pipe(
       map(resources => this.assembler.toItemsFromProductResources(resources)),
-      catchError(this.handleError(`Failed to fetch inventory for provider ${providerId}`)),
+      catchError(this.handleError('Failed to fetch own inventory stock')),
     );
   }
 

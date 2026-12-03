@@ -21,7 +21,7 @@
   @if (store.error()) {
     <div class="error-container">
       <mat-icon>error_outline</mat-icon>
-      <p>{{ store.error() }}</p>
+      <p>{{ store.error() | translate }}</p>
     </div>
   }
 
@@ -85,6 +85,33 @@
       {{ 'dispatch-dashboard.manage-drivers' | translate }}
     </button>
   </div>
+
+  <mat-card><mat-card-content>
+    <h2>{{ 'mvp.assign-dispatch' | translate }}</h2>
+    <p>{{ 'mvp.dispatch-explanation' | translate }}</p>
+    @if (assignmentError() || ordering.error()) { <p role="alert">{{ (assignmentError() || ordering.error()) | translate }}</p> }
+    <form (ngSubmit)="assign()">
+      <mat-form-field><mat-label>{{ 'mvp.order' | translate }}</mat-label>
+        <mat-select name="orderId" [(ngModel)]="orderId" required>
+          @for (o of pendingOrders(); track o.id) { <mat-option [value]="o.id">#{{ o.id }} — {{ o.quantity }} {{ o.unit }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field><mat-label>{{ 'dispatch-dashboard.fields.vehicle' | translate }}</mat-label>
+        <mat-select name="vehicleId" [(ngModel)]="vehicleId" required>
+          @for (v of store.availableVehicles(); track v.id) { <mat-option [value]="v.id">{{ v.licensePlate }} — {{ v.capacity }} {{ v.unit }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field><mat-label>{{ 'dispatch-dashboard.fields.driver' | translate }}</mat-label>
+        <mat-select name="driverId" [(ngModel)]="driverId" required>
+          @for (d of store.availableDrivers(); track d.id) { <mat-option [value]="d.id">{{ d.firstName }} {{ d.lastName }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field><mat-label>{{ 'dispatch-dashboard.fields.scheduled' | translate }}</mat-label>
+        <input matInput type="date" name="scheduledDate" [(ngModel)]="scheduledDate" required />
+      </mat-form-field>
+      <button mat-raised-button type="submit" [disabled]="scheduling() || ordering.loading() || store.isLoading() || !orderId || !vehicleId || !driverId || !scheduledDate">{{ 'mvp.assign-dispatch' | translate }}</button>
+    </form>
+  </mat-card-content></mat-card>
 
   <!-- Active Deliveries Table -->
   <mat-card class="table-card">

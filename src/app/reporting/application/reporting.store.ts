@@ -1,4 +1,7 @@
-import { Injectable, signal, computed } from '@angular/core';
+import { IamStore } from '../../iam/application/iam.store';
+import { SessionState } from '../../iam/application/session-state';
+import { companyForRole } from '../../iam/domain/access-policy';
+import { Injectable, signal, computed, inject } from '@angular/core';
 import { retry } from 'rxjs';
 import { ReportingApi } from '../infrastructure/reporting-api';
 import { ClientPortfolio } from '../domain/model/client-portfolio.entity';
@@ -16,6 +19,8 @@ import { SectorDistribution } from '../domain/model/sector-distribution.entity';
  */
 @Injectable({ providedIn: 'root' })
 export class ReportingStore {
+  private readonly iam = inject(IamStore);
+  private readonly scope = new SessionState();
   // ── State ────────────────────────────────────────────────────────────────
   private readonly _allClients = signal<ClientPortfolio[]>([]);       // todos, sin filtro
   private readonly _clientList = signal<ClientPortfolio[]>([]);       // con filtro aplicado
@@ -27,9 +32,10 @@ export class ReportingStore {
   private readonly _successMsg = signal<string>('');
 
   // ── Public Readonly Signals ──────────────────────────────────────────────
-  public readonly clientList = this._clientList.asReadonly();
-  public readonly fulfillmentMetrics = this._fulfillmentMetrics.asReadonly();
-  public readonly providerAnalytics = this._providerAnalytics.asReadonly();
+  private readonly scopedClients = computed(() => this.scope.current() ? this._allClients() : []);
+  public readonly clientList = computed(() => this.scope.current() ? this._clientList() : []);
+  public readonly fulfillmentMetrics = computed(() => this.scope.current() ? this._fulfillmentMetrics() : null);
+  public readonly providerAnalytics = computed(() => this.scope.current() ? this._providerAnalytics() : null);
   public readonly isLoading = this._isLoading.asReadonly();
   public readonly error = this._error.asReadonly();
   public readonly successMsg = this._successMsg.asReadonly();
@@ -37,19 +43,19 @@ export class ReportingStore {
   // ── Computed ──────────────────────────────────────────────────────────────
 
   /** Ingresos reales del proveedor (pagos COMPLETED), desde /analytics */
-  public readonly totalRevenue = computed(() => this._providerAnalytics()?.totalRevenue ?? 0);
+  public readonly totalRevenue = computed(() => this.providerAnalytics()?.totalRevenue ?? 0);
 
   /** Número real de clientes de la cartera */
-  public readonly totalClients = computed(() => this._allClients().length);
+  public readonly totalClients = computed(() => this.scopedClients().length);
 
   /** Suma de órdenes activas de todos los clientes de la cartera */
   public readonly totalActiveOrders = computed(() =>
-    this._allClients().reduce((sum, c) => sum + (c.activeOrders ?? 0), 0)
+    this.scopedClients().reduce((sum, c) => sum + (c.activeOrders ?? 0), 0)
   );
 
   /** % de crecimiento entre los dos últimos meses de monthlyRevenue */
   public readonly revenueGrowthRate = computed(() => {
-    const months = this._providerAnalytics()?.monthlyRevenue ?? [];
+    const months = this.providerAnalytics()?.monthlyRevenue ?? [];
     if (months.length < 2) return 0;
     const sorted = [...months].sort((a, b) => a.monthIndex - b.monthIndex);
     const previous = sorted[sorted.length - 2].amount;
@@ -59,7 +65,7 @@ export class ReportingStore {
   });
 
   public readonly avgFulfillmentRate = computed(() =>
-    this._fulfillmentMetrics()?.avgFulfillmentRate ?? 0
+    this.fulfillmentMetrics()?.avgFulfillmentRate ?? 0
   );
 
   /**
@@ -67,7 +73,7 @@ export class ReportingStore {
    * Usa totalCost para el porcentaje de revenue por sector.
    */
   public readonly sectorDistribution = computed((): SectorDistribution[] => {
-    const clients = this._allClients();
+    const clients = this.scopedClients();
     if (clients.length === 0) return [];
 
     const providerId = this._currentProviderId();
@@ -96,10 +102,16 @@ export class ReportingStore {
   });
 
   public readonly activeClients = computed(() =>
-    this._allClients().filter((c) => c.status === 'ACTIVE')
+    this.scopedClients().filter((c) => c.status === 'ACTIVE')
   );
 
-  constructor(private api: ReportingApi) {}
+  constructor(private api: ReportingApi) {
+    this.scope.onChange(() => {
+      this._allClients.set([]); this._clientList.set([]); this._fulfillmentMetrics.set(null);
+      this._providerAnalytics.set(null); this._currentProviderId.set('');
+      this._isLoading.set(false); this._error.set(''); this._successMsg.set('');
+    });
+  }
 
   // ── Client Portfolio Operations ──────────────────────────────────────────
 
@@ -108,15 +120,17 @@ export class ReportingStore {
    * empresa). Guarda en _allClients (para KPIs) y en _clientList (tabla).
    */
   loadClientPortfolio(providerId: string): void {
+    if (!companyForRole(this.iam.session(), 'ROLE_PROVIDER') || providerId !== companyForRole(this.iam.session(), 'ROLE_PROVIDER')) return;
     this._isLoading.set(true);
     this._error.set('');
     this._currentProviderId.set(providerId);
 
     this.api
       .getClientPortfolio(providerId)
-      .pipe(retry(2))
+      .pipe(this.scope.request, retry(2))
       .subscribe({
         next: (clients) => {
+          if (clients.some(client => client.providerId !== providerId)) { this._allClients.set([]); this._clientList.set([]); this._error.set('access.denied'); this._isLoading.set(false); return; }
           this._allClients.set(clients);
           this._clientList.set(clients);
           this._isLoading.set(false);
@@ -133,7 +147,7 @@ export class ReportingStore {
    * No hace llamada HTTP — instantáneo y sin errores de routing.
    */
   filterBySector(sector: string): void {
-    const all = this._allClients();
+    const all = this.scopedClients();
     if (sector === 'all') {
       this._clientList.set(all);
     } else {
@@ -144,14 +158,16 @@ export class ReportingStore {
   // ── Analytics Operations ─────────────────────────────────────────────────
 
   loadProviderAnalytics(providerId: string): void {
+    if (!companyForRole(this.iam.session(), 'ROLE_PROVIDER') || providerId !== companyForRole(this.iam.session(), 'ROLE_PROVIDER')) return;
     this._isLoading.set(true);
     this._error.set('');
 
     this.api
       .getProviderAnalytics(providerId)
-      .pipe(retry(2))
+      .pipe(this.scope.request, retry(2))
       .subscribe({
         next: (analytics) => {
+          if (analytics.providerId !== providerId) { this._providerAnalytics.set(null); this._error.set('access.denied'); this._isLoading.set(false); return; }
           this._providerAnalytics.set(analytics);
           this._isLoading.set(false);
         },
@@ -165,14 +181,16 @@ export class ReportingStore {
   // ── Fulfillment Metrics Operations ───────────────────────────────────────
 
   loadFulfillmentMetrics(providerId: string): void {
+    if (!companyForRole(this.iam.session(), 'ROLE_PROVIDER') || providerId !== companyForRole(this.iam.session(), 'ROLE_PROVIDER')) return;
     this._isLoading.set(true);
     this._error.set('');
 
     this.api
       .getFulfillmentMetrics(providerId)
-      .pipe(retry(2))
+      .pipe(this.scope.request, retry(2))
       .subscribe({
         next: (metrics) => {
+          if (metrics.providerId !== providerId) { this._fulfillmentMetrics.set(null); this._error.set('access.denied'); this._isLoading.set(false); return; }
           this._fulfillmentMetrics.set(metrics);
           this._isLoading.set(false);
         },

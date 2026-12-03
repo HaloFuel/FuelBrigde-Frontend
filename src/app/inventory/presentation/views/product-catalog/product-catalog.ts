@@ -1,4 +1,5 @@
 import { Component, OnInit, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { MatTableModule } from '@angular/material/table';
 import { MatChipsModule } from '@angular/material/chips';
@@ -21,7 +22,7 @@ import { InventoryStore } from '../../../application/inventory.store';
   // Catalog failures and cached results must not change the provider's administrative store.
   providers: [InventoryStore],
   imports: [
-    CommonModule,
+    CommonModule, RouterLink,
     MatTableModule,
     MatChipsModule,
     MatProgressSpinnerModule,
@@ -36,7 +37,7 @@ export class ProductCatalog implements OnInit {
   protected readonly store = inject(InventoryStore);
   protected isRefreshing = false;
 
-  protected readonly displayedColumns: string[] = ['id', 'name', 'type', 'pricePerLiter', 'unit', 'provider'];
+  protected readonly displayedColumns: string[] = ['id', 'name', 'type', 'pricePerLiter', 'unit', 'provider', 'order'];
 
   ngOnInit(): void {
     this.store.loadAllProducts();

@@ -5,6 +5,7 @@ import { BaseEntity } from '../../../shared/domain/model/base-entity';
  * Lifecycle: CREATED → DISPATCHED → DELIVERED → CLOSED (or CANCELLED).
  */
 export class Order implements BaseEntity {
+  readonly scheduledDate?: string;
   private _id: string;
   private _requestId: string;
   private _clientId: string;
@@ -22,6 +23,7 @@ export class Order implements BaseEntity {
   private _updatedAt: string;
 
   constructor(props: {
+    scheduledDate?: string;
     id: string;
     requestId: string;
     clientId: string;
@@ -38,6 +40,7 @@ export class Order implements BaseEntity {
     createdAt: string;
     updatedAt: string;
   }) {
+    this.scheduledDate = props.scheduledDate;
     this._id = props.id;
     this._requestId = props.requestId;
     this._clientId = props.clientId;

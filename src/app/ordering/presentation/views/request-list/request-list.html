@@ -39,6 +39,7 @@
           {{ 'request-status.' + request.status.toLowerCase() | translate }}
         </mat-chip>
       </mat-chip-set>
+      @if (request.rejectionReason) { <p>{{ request.rejectionReason }}</p> }
     </td>
   </ng-container>
 
@@ -46,7 +47,7 @@
     <th mat-header-cell *matHeaderCellDef>{{ 'request-list.actions' | translate }}</th>
     <td mat-cell *matCellDef="let request">
       <!-- Solo el proveedor decide sobre la solicitud (el backend no valida el rol). -->
-      @if (isProvider()) {
+      @if (isProvider() && request.status === 'PENDING') {
         <button mat-icon-button color="primary"
                 matTooltip="Aceptar"
                 [disabled]="store.loading()"

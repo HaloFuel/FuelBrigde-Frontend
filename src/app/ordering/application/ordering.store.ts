@@ -4,19 +4,22 @@ import { Order } from '../domain/model/order.entity';
 import { OrderingApi } from '../infrastructure/ordering-api';
 import { IamStore } from '../../iam/application/iam.store';
 import { Observable } from 'rxjs';
+import { SessionState } from '../../iam/application/session-state';
+import { businessContext, hasPermission } from '../../iam/domain/access-policy';
 
 @Injectable({ providedIn: 'root' })
 export class OrderingStore {
   private readonly iam = inject(IamStore);
+  private readonly scope = new SessionState();
 
   private readonly requestsSignal = signal<Request[]>([]);
   private readonly ordersSignal = signal<Order[]>([]);
   private readonly loadingSignal = signal<boolean>(false);
   private readonly errorSignal = signal<string | null>(null);
 
-  readonly requests = this.requestsSignal.asReadonly();
+  readonly requests = computed(() => this.scope.current() ? this.requestsSignal() : []);
   readonly requestCount = computed(() => this.requests().length);
-  readonly orders = this.ordersSignal.asReadonly();
+  readonly orders = computed(() => this.scope.current() ? this.ordersSignal() : []);
   readonly orderCount = computed(() => this.orders().length);
 
 /**
@@ -48,6 +51,13 @@ readonly dispatchedOrderCount = computed(() =>
   );
 
   constructor(private orderingApi: OrderingApi) {
+    this.scope.onChange(() => {
+      this.requestsSignal.set([]);
+      this.ordersSignal.set([]);
+      this.errorSignal.set(null);
+      this.loadingSignal.set(false);
+      this.refresh();
+    });
     this.refresh();
   }
 
@@ -66,25 +76,23 @@ readonly dispatchedOrderCount = computed(() =>
    * si el usuario es compradora, providerId si es proveedora.
    */
   private requestsForSession(): Observable<Request[]> | null {
-    const companyId = this.iam.companyId();
-    const providerId = this.iam.providerId();
-    if (companyId) return this.orderingApi.getRequestsByBuyerCompany(companyId);
-    if (providerId) return this.orderingApi.getRequestsByProvider(providerId);
-    return null;
+    const context = businessContext(this.iam.session());
+    if (!context) return null;
+    return context.role === 'ROLE_BUYER' ? this.orderingApi.getRequestsByBuyerCompany(context.id)
+      : this.orderingApi.getRequestsByProvider(context.id);
   }
 
   private ordersForSession(): Observable<Order[]> | null {
-    const companyId = this.iam.companyId();
-    const providerId = this.iam.providerId();
-    if (companyId) return this.orderingApi.getOrdersByCompany(companyId);
-    if (providerId) return this.orderingApi.getOrdersByProvider(providerId);
-    return null;
+    const context = businessContext(this.iam.session());
+    if (!context) return null;
+    return context.role === 'ROLE_BUYER' ? this.orderingApi.getOrdersByCompany(context.id)
+      : this.orderingApi.getOrdersByProvider(context.id);
   }
 
-  // Sin takeUntilDestroyed: se llama también fuera del constructor (p. ej. tras
-  // aceptar una solicitud), donde no hay contexto de inyección y lanzaba NG0203.
-  // Las peticiones HTTP completan solas y el store vive toda la app.
+  // SessionState captures DestroyRef during construction, so calls from actions
+  // also cancel safely without requiring a new injection context.
   private loadRequests() {
+    this.requestsSignal.set([]);
     const requests$ = this.requestsForSession();
     if (!requests$) {
       this.requestsSignal.set([]);
@@ -92,9 +100,9 @@ readonly dispatchedOrderCount = computed(() =>
     }
     this.loadingSignal.set(true);
     this.errorSignal.set(null);
-    requests$.subscribe({
+    requests$.pipe(this.scope.request).subscribe({
       next: requests => {
-        this.requestsSignal.set(requests);
+        this.requestsSignal.set(requests.filter((request) => this.owns(request)));
         this.loadingSignal.set(false);
         this.errorSignal.set(null);
       },
@@ -106,6 +114,7 @@ readonly dispatchedOrderCount = computed(() =>
   }
 
   private loadOrders() {
+    this.ordersSignal.set([]);
     const orders$ = this.ordersForSession();
     if (!orders$) {
       this.ordersSignal.set([]);
@@ -113,9 +122,9 @@ readonly dispatchedOrderCount = computed(() =>
     }
     this.loadingSignal.set(true);
     this.errorSignal.set(null);
-    orders$.subscribe({
+    orders$.pipe(this.scope.request).subscribe({
       next: orders => {
-        this.ordersSignal.set(orders);
+        this.ordersSignal.set(orders.filter((order) => this.owns(order)));
         this.loadingSignal.set(false);
         this.errorSignal.set(null);
       },
@@ -140,10 +149,11 @@ readonly dispatchedOrderCount = computed(() =>
    * localmente.
    */
   acceptRequest(request: Request): void {
+    if (!hasPermission(this.iam.session(), 'ordering.review') || !this.owns(request) || request.status !== 'PENDING' || this.loading()) return;
     this.loadingSignal.set(true);
     this.errorSignal.set(null);
 
-    this.orderingApi.acceptRequest(request.id).subscribe({
+    this.orderingApi.acceptRequest(request.id).pipe(this.scope.request).subscribe({
       next: () => {
         this.loadRequests();
         this.loadOrders();
@@ -160,10 +170,12 @@ readonly dispatchedOrderCount = computed(() =>
    * borra la solicitud, solo la marca como REJECTED.
    */
   rejectRequest(id: string, reason: string): void {
+    const request = this.requests().find((item) => item.id === id);
+    if (!hasPermission(this.iam.session(), 'ordering.review') || !request || !this.owns(request) || request.status !== 'PENDING' || !reason.trim() || this.loading()) return;
     this.loadingSignal.set(true);
     this.errorSignal.set(null);
 
-    this.orderingApi.rejectRequest(id, reason).subscribe({
+    this.orderingApi.rejectRequest(id, reason).pipe(this.scope.request).subscribe({
       next: rejectedRequest => {
         this.requestsSignal.update(requests =>
           requests.map(r => r.id === rejectedRequest.id ? rejectedRequest : r)
@@ -178,9 +190,10 @@ readonly dispatchedOrderCount = computed(() =>
   }
 
   addRequest(request: Request, onSuccess?: () => void): void {
+    if (!hasPermission(this.iam.session(), 'ordering.create') || !this.owns(request)) return;
     this.loadingSignal.set(true);
     this.errorSignal.set(null);
-    this.orderingApi.createRequest(request).subscribe({
+    this.orderingApi.createRequest(request).pipe(this.scope.request).subscribe({
       next: createdRequest => {
         this.requestsSignal.update(requests => [...requests, createdRequest]);
         this.loadingSignal.set(false);
@@ -197,9 +210,10 @@ readonly dispatchedOrderCount = computed(() =>
    * Cambia un pedido PENDING a CONFIRMED.
    */
   confirmOrder(id: string): void {
+    if (!hasPermission(this.iam.session(), 'ordering.confirm') || !this.orders().some((order) => order.id === id && this.owns(order))) return;
     this.loadingSignal.set(true);
     this.errorSignal.set(null);
-    this.orderingApi.confirmOrder(id).subscribe({
+    this.orderingApi.confirmOrder(id).pipe(this.scope.request).subscribe({
       next: order => {
         this.ordersSignal.update(orders => orders.map(o => o.id === order.id ? order : o));
         this.loadingSignal.set(false);
@@ -215,9 +229,10 @@ readonly dispatchedOrderCount = computed(() =>
    * Cancela un pedido. El backend no lo borra, solo lo pasa a CANCELLED.
    */
   cancelOrder(id: string): void {
+    if (!hasPermission(this.iam.session(), 'ordering.cancel') || !this.orders().some((order) => order.id === id && this.owns(order))) return;
     this.loadingSignal.set(true);
     this.errorSignal.set(null);
-    this.orderingApi.cancelOrder(id).subscribe({
+    this.orderingApi.cancelOrder(id).pipe(this.scope.request).subscribe({
       next: order => {
         this.ordersSignal.update(orders => orders.map(o => o.id === order.id ? order : o));
         this.loadingSignal.set(false);
@@ -227,6 +242,11 @@ readonly dispatchedOrderCount = computed(() =>
         this.loadingSignal.set(false);
       }
     });
+  }
+
+  private owns(item: { clientId: string; providerId: string }): boolean {
+    const context = businessContext(this.iam.session());
+    return !!context && (context.role === 'ROLE_BUYER' ? item.clientId : item.providerId) === context.id;
   }
 
   private formatError(error: any, fallback: string): string {

@@ -14,6 +14,7 @@ export class OrderAssembler {
 
   toEntityFromResource(resource: OrderResource): Order {
     return new Order({
+      scheduledDate: resource.scheduledDate,
       id: String(resource.id),
       requestId: resource.requestId != null ? String(resource.requestId) : '',
       clientId: String(resource.companyId),

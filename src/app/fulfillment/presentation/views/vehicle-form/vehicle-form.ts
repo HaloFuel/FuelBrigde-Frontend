@@ -63,8 +63,7 @@ export class VehicleForm implements OnInit {
     this.isEditMode = !!this.vehicleId;
 
     if (this.isEditMode && this.vehicleId) {
-      this.store.loadVehicleById(this.vehicleId);
-      setTimeout(() => {
+      this.store.loadVehicleById(this.vehicleId, () => {
         const vehicle = this.store.selectedVehicle();
         if (vehicle) {
           this.vehicleForm.patchValue({
@@ -76,7 +75,7 @@ export class VehicleForm implements OnInit {
             status: vehicle.status,
           });
         }
-      }, 500);
+      });
     }
   }
 
