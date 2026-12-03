@@ -8,6 +8,7 @@ import { SalesMetrics } from '../domain/model/sales-metrics.entity';
 import { FulfillmentMetrics } from '../domain/model/fulfillment-metrics.entity';
 
 import { AnalyticsApiEndpoint } from './analytics-api-endpoint';
+import { BuyerAnalyticsResource } from './analytics-response';
 import { ClientPortfolioApiEndpoint } from './client-portfolio-api-endpoint';
 import { MetricsApiEndpoint } from './metrics-api-endpoint';
 
@@ -34,6 +35,10 @@ export class ReportingApi extends BaseApi {
   // ── Analytics ────────────────────────────────────────────────────────────
   getProviderAnalytics(providerId: string): Observable<SalesMetrics> {
     return this._analyticsEndpoint.getProviderAnalytics(providerId);
+  }
+
+  getBuyerAnalytics(companyId: string): Observable<BuyerAnalyticsResource> {
+    return this._analyticsEndpoint.getBuyerAnalytics(companyId);
   }
 
   // ── Client Portfolio ─────────────────────────────────────────────────────

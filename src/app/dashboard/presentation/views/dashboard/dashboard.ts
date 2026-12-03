@@ -1,13 +1,12 @@
-import { Component, OnInit, OnDestroy, ElementRef, ViewChild, inject } from '@angular/core';
+import { Component, OnInit, OnChanges, OnDestroy, ElementRef, Input, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
-import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatTableModule } from '@angular/material/table';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { of, Subject, takeUntil } from 'rxjs';
+import { of } from 'rxjs';
 import { Chart, registerables } from 'chart.js';
 
 import { DashboardStore } from '../../../application/dashboard.store';
@@ -15,6 +14,8 @@ import { DashboardApiService } from '../../../infrastructure/dashboard-api.servi
 import { OrderingStore } from '../../../../ordering/application/ordering.store';
 import { Order } from '../../../../ordering/domain/model/order.entity';
 import { IamStore } from '../../../../iam/application/iam.store';
+import { ReportingApi } from '../../../../reporting/infrastructure/reporting-api';
+import { MonthlyAmountResource } from '../../../../reporting/infrastructure/analytics-response';
 
 Chart.register(...registerables);
 
@@ -22,21 +23,20 @@ Chart.register(...registerables);
 @Component({
   selector: 'app-trend-chart',
   standalone: true,
-  imports: [CommonModule, MatButtonToggleModule],
+  imports: [CommonModule],
   template: `
     <div class="chart-header">
       <div>
         <div class="chart-title">Selling trend</div>
-        <div class="chart-subtitle">Graphics of the selling through time</div>
+        <div class="chart-subtitle">Revenue from completed payments, by month</div>
       </div>
-      <mat-button-toggle-group [(value)]="selectedPeriod" (change)="onPeriodChange($event.value)" class="period-toggle">
-        <mat-button-toggle value="daily">Daily</mat-button-toggle>
-        <mat-button-toggle value="weekly">Weekly</mat-button-toggle>
-        <mat-button-toggle value="monthly">Monthly</mat-button-toggle>
-      </mat-button-toggle-group>
     </div>
     <div class="chart-area" (click)="onChartClick()">
-      <canvas #chartCanvas></canvas>
+      @if (months.length === 0) {
+        <div class="chart-empty">No sales recorded yet</div>
+      } @else {
+        <canvas #chartCanvas></canvas>
+      }
     </div>
   `,
   styles: [`
@@ -56,90 +56,67 @@ Chart.register(...registerables);
       color: #8b9ab5;
       margin-top: 2px;
     }
-    .period-toggle {
-      --mdc-outlined-button-label-text-size: 13px;
-    }
     .chart-area {
       cursor: pointer;
       height: 220px;
+    }
+    .chart-empty {
+      height: 220px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #8b9ab5;
+      font-size: 14px;
     }
     canvas {
       height: 220px !important;
     }
   `]
 })
-export class TrendChartComponent implements OnInit, OnDestroy {
-  @ViewChild('chartCanvas', { static: true }) chartCanvas!: ElementRef<HTMLCanvasElement>;
+export class TrendChartComponent implements OnChanges, OnDestroy {
+  @ViewChild('chartCanvas') chartCanvas?: ElementRef<HTMLCanvasElement>;
 
-  selectedPeriod = 'weekly';
+  /** Desglose mensual real: GET /analytics/providers/{id} o /analytics/buyers/{id}. */
+  @Input() monthlyData: MonthlyAmountResource[] = [];
+
+  months: MonthlyAmountResource[] = [];
   private chart: Chart | null = null;
-  private destroy$ = new Subject<void>();
   private router = inject(Router);
 
-  private readonly datasets: Record<string, { labels: string[]; week1: number[]; week2: number[] }> = {
-    daily: {
-      labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-      week1: [3200, 4100, 5800, 6200, 4900, 2100, 1800],
-      week2: [2800, 3600, 4200, 7100, 5300, 2400, 1600],
-    },
-    weekly: {
-      labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
-      week1: [12000, 15000, 22000, 18000, 25000, 9000, 7000, 14000, 11000, 19000, 21000, 13000],
-      week2: [9000, 11000, 16000, 28000, 13000, 6000, 5000, 17000, 8000, 23000, 30000, 10000],
-    },
-    monthly: {
-      labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
-      week1: [68000, 72000, 89000, 95000, 115000, 43940],
-      week2: [55000, 80000, 76000, 102000, 98000, 61000],
-    }
-  };
-
-  ngOnInit(): void {
-    this.render('weekly');
+  ngOnChanges(): void {
+    this.months = [...this.monthlyData].sort((a, b) => a.month.localeCompare(b.month));
+    // El canvas solo existe en el DOM cuando hay meses que mostrar.
+    setTimeout(() => this.render());
   }
 
   ngOnDestroy(): void {
-    this.destroy$.next();
-    this.destroy$.complete();
     this.chart?.destroy();
-  }
-
-  onPeriodChange(period: string): void {
-    this.render(period);
   }
 
   onChartClick(): void {
     this.router.navigate(['/reporting']);
   }
 
-  private render(period: string): void {
-    const data = this.datasets[period];
+  private render(): void {
     this.chart?.destroy();
+    if (this.months.length === 0 || !this.chartCanvas) return;
+
+    const labels = this.months.map((m) => this.formatMonthLabel(m.month));
+    const amounts = this.months.map((m) => m.amount);
 
     this.chart = new Chart(this.chartCanvas.nativeElement, {
       type: 'bar',
       data: {
-        labels: data.labels,
+        labels,
         datasets: [
           {
-            data: data.week1,
-            backgroundColor: data.week1.map((_, i) =>
-              i % 5 === 3 ? '#1a2e6b' : '#adc4e8'
-            ),
+            data: amounts,
+            backgroundColor: '#2563eb',
             borderRadius: 6,
             borderSkipped: false,
-            barPercentage: 0.45,
+            barPercentage: 0.5,
           },
-          {
-            data: data.week2,
-            backgroundColor: data.week2.map((_, i) =>
-              i % 5 === 0 ? '#2563eb' : '#d4e4f7'
-            ),
-            borderRadius: 6,
-            borderSkipped: false,
-            barPercentage: 0.45,
-          }
-        ]
+        ],
       },
       options: {
         responsive: true,
@@ -148,12 +125,18 @@ export class TrendChartComponent implements OnInit, OnDestroy {
         scales: {
           x: {
             grid: { display: false },
-            ticks: { color: '#8b9ab5', font: { size: 11 } }
+            ticks: { color: '#8b9ab5', font: { size: 11 } },
           },
-          y: { display: false, beginAtZero: true }
-        }
-      }
+          y: { display: false, beginAtZero: true },
+        },
+      },
     });
+  }
+
+  private formatMonthLabel(month: string): string {
+    const [year, monthNum] = month.split('-').map(Number);
+    const date = new Date(year, (monthNum || 1) - 1, 1);
+    return date.toLocaleDateString('en-US', { month: 'short', year: '2-digit' });
   }
 }
 
@@ -179,6 +162,7 @@ export class Dashboard implements OnInit {
   private readonly api = inject(DashboardApiService);
   private readonly orderingStore = inject(OrderingStore);
   private readonly iam = inject(IamStore);
+  private readonly reportingApi = inject(ReportingApi);
   private readonly router = inject(Router);
 
   // From existing DashboardStore
@@ -189,10 +173,14 @@ export class Dashboard implements OnInit {
   activeOrders = this.orderingStore.activeOrders;
   pendingRequests = this.orderingStore.pendingRequests;
 
+  // Desglose mensual real para el gráfico "Selling trend"
+  monthlyTrend: MonthlyAmountResource[] = [];
+
   protected readonly displayedColumns = ['orderId', 'destination', 'volume', 'eta', 'actions'];
 
   ngOnInit(): void {
     this.loadDashboardData();
+    this.loadMonthlyTrend();
   }
 
   private loadDashboardData(): void {
@@ -216,6 +204,23 @@ export class Dashboard implements OnInit {
       );
       this.store.pendingOrders.set(pending);
     });
+  }
+
+  private loadMonthlyTrend(): void {
+    const providerId = this.iam.providerId();
+    const companyId = this.iam.companyId();
+
+    if (providerId) {
+      this.reportingApi.getProviderAnalytics(String(providerId)).subscribe({
+        next: (analytics) => (this.monthlyTrend = [...analytics.monthlyRevenue]),
+        error: () => (this.monthlyTrend = []),
+      });
+    } else if (companyId) {
+      this.reportingApi.getBuyerAnalytics(String(companyId)).subscribe({
+        next: (analytics) => (this.monthlyTrend = [...analytics.monthlySpending]),
+        error: () => (this.monthlyTrend = []),
+      });
+    }
   }
 
   formatVolume(quantity: number, unit: string): string {

@@ -230,19 +230,3 @@
   padding: 32px !important;
   color: #8b9ab5;
 }
-
-/* Period toggle overrides */
-::ng-deep .period-toggle .mat-button-toggle {
-  font-size: 13px !important;
-  background: #f4f6fb;
-  border: none;
-}
-::ng-deep .period-toggle .mat-button-toggle-checked {
-  background: #1a2e6b !important;
-  color: white !important;
-}
-::ng-deep .period-toggle .mat-button-toggle-group {
-  border-radius: 8px;
-  overflow: hidden;
-  border: 1px solid #e8edf5;
-}
