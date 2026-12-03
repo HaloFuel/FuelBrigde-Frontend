@@ -21,3 +21,19 @@ export interface ProviderAnalyticsResource {
   totalRevenue: number;
   monthlyRevenue: MonthlyAmountResource[];
 }
+
+/**
+ * @summary Resource DTO para analítica de compras (Reporting service).
+ * @remarks Refleja BuyerAnalyticsResource real del backend:
+ * record BuyerAnalyticsResource(Long companyId, long totalOrders,
+ * double totalSpent, long completedPayments, long pendingPayments,
+ * List<MonthlyAmount> monthlySpending).
+ */
+export interface BuyerAnalyticsResource {
+  companyId: number;
+  totalOrders: number;
+  totalSpent: number;
+  completedPayments: number;
+  pendingPayments: number;
+  monthlySpending: MonthlyAmountResource[];
+}
