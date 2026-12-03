@@ -153,3 +153,57 @@ mat-form-field {
   width: 100%;
   height: 44px;
 }
+
+
+/* Alineación de los grupos de selección */
+.mode-toggle,
+.role-toggle.mat-button-toggle-group,
+.company-mode-toggle.mat-button-toggle-group {
+  display: flex;
+  width: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.mode-toggle mat-button-toggle,
+.role-toggle mat-button-toggle,
+.company-mode-toggle mat-button-toggle {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+}
+
+.login-card ::ng-deep .mat-button-toggle-button {
+  width: 100%;
+  height: 100%;
+}
+
+.role-toggle ::ng-deep .mat-button-toggle-label-content,
+.company-mode-toggle ::ng-deep .mat-button-toggle-label-content {
+  min-height: 60px;
+  height: 100%;
+  padding: 10px 8px;
+  white-space: normal;
+  text-align: center;
+  overflow-wrap: break-word;
+}
+
+.role-toggle mat-icon {
+  flex-shrink: 0;
+}
+
+/* Adaptación para celulares */
+@media (max-width: 480px) {
+  .login-container {
+    padding: 16px;
+  }
+
+  .login-card {
+    max-width: 100%;
+  }
+
+  .company-mode-toggle ::ng-deep .mat-button-toggle-label-content {
+    font-size: 12px;
+    min-height: 72px;
+  }
+}
