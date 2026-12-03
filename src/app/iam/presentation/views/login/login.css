@@ -207,3 +207,71 @@ mat-form-field {
     min-height: 72px;
   }
 }
+
+
+/* Safe registration layout */
+.login-container {
+  min-height: 100vh;
+  min-height: 100dvh;
+  height: auto;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: center;
+  box-sizing: border-box;
+  padding: 32px 24px;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 420px;
+  margin: auto 0;
+  flex-shrink: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+}
+
+.brand-subtitle,
+.field-hint {
+  color: #64748b;
+  line-height: 1.5;
+}
+
+.error-container {
+  overflow-wrap: anywhere;
+}
+
+.error-container mat-icon {
+  flex-shrink: 0;
+}
+
+.submit-btn:not(:disabled):hover {
+  background-color: #eff6ff;
+}
+
+button:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .login-container {
+    padding: 16px;
+  }
+
+  .login-card {
+    max-width: 100%;
+  }
+
+  .brand-title {
+    font-size: 22px;
+  }
+
+  .brand-subtitle {
+    font-size: 13px;
+  }
+}

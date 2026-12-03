@@ -301,3 +301,203 @@ table {
   font-size: 12px;
   color: #7f8c8d;
 }
+
+
+/* Reporting visual improvements */
+.dashboard-container,
+.portfolio-container {
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+  gap: 24px;
+}
+
+.page-header {
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 0;
+}
+
+.header-content h1 {
+  font-size: 28px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.header-content p {
+  font-size: 14px;
+  color: #64748b;
+  line-height: 1.5;
+}
+
+.header-actions {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.kpi-card,
+.metric-card,
+.table-card,
+.chart-card {
+  min-width: 0;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05) !important;
+}
+
+.table-card mat-card-header,
+.chart-card mat-card-header {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.table-container {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  min-width: 560px;
+  background: #ffffff;
+}
+
+th {
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+td,
+th {
+  padding: 16px !important;
+  border-bottom-color: #e2e8f0 !important;
+}
+
+tr.mat-mdc-row:hover {
+  background: #f8fafc;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 32px 16px;
+  color: #64748b;
+  text-align: center;
+  font-size: 14px;
+}
+
+.empty-state mat-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  font-size: 28px;
+  border-radius: 50%;
+  background: #e2e8f0;
+}
+
+button:not(:disabled):hover {
+  background-color: #eff6ff;
+}
+
+button:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 3px;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+@media (max-width: 768px) {
+  .dashboard-container,
+  .portfolio-container {
+    padding: 0;
+    gap: 16px;
+  }
+
+  .header-content h1 {
+    font-size: 24px;
+  }
+
+  .table-card mat-card-header,
+  .chart-card mat-card-header {
+    padding: 16px;
+  }
+
+  td,
+  th {
+    padding: 12px !important;
+  }
+}
+
+
+/* Client portfolio responsive layout */
+.metrics-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.metric-card mat-card-content {
+  min-height: 100px;
+}
+
+.metric-content {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.metric-label,
+.sector-volume {
+  color: #64748b;
+}
+
+.metric-value {
+  font-size: clamp(20px, 2.5vw, 26px);
+}
+
+.sector-filter {
+  width: 220px;
+  max-width: 100%;
+}
+
+.sector-info,
+.sector-stats {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.table-container table {
+  min-width: 720px;
+}
+
+@media (max-width: 1200px) {
+  .metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .metrics-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sector-filter {
+    width: 100%;
+  }
+
+  .metric-card mat-card-content {
+    padding: 16px !important;
+  }
+}
+

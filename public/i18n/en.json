@@ -8,6 +8,46 @@
     "notifications": "Notifications",
     "reports": "Reports"
   },
+  "dashboard": {
+    "title": "Dashboard",
+    "subtitle": "Overview of your logistics",
+    "total-fuel": "Total Fuel Sales",
+    "pending-orders": "Pending Orders",
+    "selling-trend": "Sales Trend",
+    "selling-subtitle": "Monthly amounts from completed payments",
+    "chart-empty": "No sales recorded yet",
+    "daily": "Daily",
+    "weekly": "Weekly",
+    "monthly": "Monthly",
+    "active-orders": "Active Orders",
+    "orders-subtitle": "Track real-time fuel deliveries and scheduled refills.",
+    "view-all": "View all orders",
+    "order-id": "Order ID",
+    "destination": "Destination",
+    "volume": "Volume",
+    "eta": "ETA",
+    "actions": "Actions",
+    "view-order": "View order",
+    "empty": "No active orders",
+    "days": {
+      "Mon": "Mon",
+      "Tue": "Tue",
+      "Wed": "Wed",
+      "Thu": "Thu",
+      "Fri": "Fri",
+      "Sat": "Sat",
+      "Sun": "Sun"
+    },
+    "months": {
+      "Jan": "Jan",
+      "Feb": "Feb",
+      "Mar": "Mar",
+      "Apr": "Apr",
+      "May": "May",
+      "Jun": "Jun"
+    },
+    "completed": "Completed"
+  },
   "inventory-access": {
     "invalid-provider": "A valid provider company association is required to manage inventory.",
     "foreign-products": "The inventory response does not belong to your provider company.",
@@ -330,6 +370,7 @@
     "reject-reason": "Rejection Reason",
     "reject-placeholder": "Explain why this request is being rejected",
     "reject-cancel": "Cancel",
+    "empty": "No fuel requests available",
     "reject-confirm": "Confirm Reject"
   },
   "request-form": {
@@ -356,6 +397,7 @@
     "status": "Status",
     "actions": "Actions",
     "view": "View Details",
+    "empty": "No orders available",
     "delete": "Delete"
   },
   "order-detail": {
@@ -432,5 +474,4 @@
     "payment_refunded": "Payment Refunded",
     "general": "General"
   }
-
 }

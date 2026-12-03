@@ -1,3 +1,4 @@
+
 import { AfterViewChecked, Component, computed, inject, OnInit, ViewChild } from '@angular/core';
 import { OrderingStore } from '../../../application/ordering.store';
 import { IamStore } from '../../../../iam/application/iam.store';
@@ -5,7 +6,8 @@ import { Router } from '@angular/router';
 import { Request } from '../../../domain/model/request.entity';
 import { FormsModule } from '@angular/forms';
 import { MatSort, MatSortHeader } from '@angular/material/sort';
-import { MatPaginator } from '@angular/material/paginator';
+import { MatPaginator, MatPaginatorIntl } from '@angular/material/paginator';
+import { MatNoDataRow } from '@angular/material/table';
 import {
   MatCell, MatCellDef, MatColumnDef, MatHeaderCell, MatHeaderCellDef, MatHeaderRow,
   MatHeaderRowDef, MatRow, MatRowDef, MatTable, MatTableDataSource
@@ -19,9 +21,12 @@ import { MatChip, MatChipSet } from '@angular/material/chips';
 import { MatTooltip } from '@angular/material/tooltip';
 import { DatePipe } from '@angular/common';
 
+import { createPaginatorIntl } from '../../../../paginator-intl';
+
 @Component({
   selector: 'app-request-list',
   imports: [
+    MatNoDataRow,
     DatePipe,
     FormsModule,
     TranslatePipe,
@@ -47,6 +52,12 @@ import { DatePipe } from '@angular/common';
     MatChipSet,
     MatTooltip,
   ],
+  providers: [
+    {
+      provide: MatPaginatorIntl,
+      useFactory: createPaginatorIntl
+    }
+  ],
   templateUrl: './request-list.html',
   styleUrl: './request-list.css',
 })
@@ -61,6 +72,7 @@ export class RequestList implements OnInit, AfterViewChecked {
     if (this.dataSource().paginator !== this.paginator) {
       this.dataSource().paginator = this.paginator;
     }
+
     if (this.dataSource().sort !== this.sort) {
       this.dataSource().sort = this.sort;
     }
@@ -74,15 +86,24 @@ export class RequestList implements OnInit, AfterViewChecked {
   readonly isProvider = computed(() => !!this.iam.providerId());
   readonly isBuyer = computed(() => !!this.iam.companyId());
 
-  displayedColumns: string[] = ['id', 'productId', 'quantity', 'desiredDeliveryDate', 'status', 'actions'];
+  displayedColumns: string[] = [
+    'id',
+    'productId',
+    'quantity',
+    'desiredDeliveryDate',
+    'status',
+    'actions'
+  ];
 
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
 
   dataSource = computed(() => {
     const source = new MatTableDataSource(this.store.pendingRequests());
+
     source.sort = this.sort;
     source.paginator = this.paginator;
+
     return source;
   });
 
@@ -100,6 +121,7 @@ export class RequestList implements OnInit, AfterViewChecked {
   denyRequest(request: Request) {
     // El backend exige un motivo para rechazar (POST /fuel-requests/{id}/reject).
     const reason = window.prompt('Motivo del rechazo:');
+
     if (reason && reason.trim()) {
       this.store.rejectRequest(request.id, reason.trim());
     }
@@ -107,6 +129,7 @@ export class RequestList implements OnInit, AfterViewChecked {
 
   deleteRequest(id: string) {
     const reason = window.prompt('Motivo del rechazo:');
+
     if (reason && reason.trim()) {
       this.store.rejectRequest(id, reason.trim());
     }

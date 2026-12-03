@@ -8,6 +8,46 @@
     "notifications": "Notificaciones",
     "reports": "Reportes"
   },
+  "dashboard": {
+    "title": "Tablero",
+    "subtitle": "Resumen de tu logística",
+    "total-fuel": "Total de Combustible Vendido",
+    "pending-orders": "Órdenes Pendientes",
+    "selling-trend": "Tendencia de Ventas",
+    "selling-subtitle": "Importes mensuales de pagos completados",
+    "daily": "Diario",
+    "weekly": "Semanal",
+    "monthly": "Mensual",
+    "active-orders": "Órdenes Activas",
+    "orders-subtitle": "Monitorea las entregas de combustible y recargas programadas.",
+    "view-all": "Ver todas las órdenes",
+    "order-id": "ID de Orden",
+    "destination": "Destino",
+    "volume": "Volumen",
+    "eta": "Llegada Estimada",
+    "actions": "Acciones",
+    "view-order": "Ver orden",
+    "empty": "No hay órdenes activas",
+    "days": {
+      "Mon": "Lun",
+      "Tue": "Mar",
+      "Wed": "Mié",
+      "Thu": "Jue",
+      "Fri": "Vie",
+      "Sat": "Sáb",
+      "Sun": "Dom"
+    },
+    "months": {
+      "Jan": "Ene",
+      "Feb": "Feb",
+      "Mar": "Mar",
+      "Apr": "Abr",
+      "May": "May",
+      "Jun": "Jun"
+    },
+    "completed": "Completado",
+    "chart-empty": "Aún no hay ventas registradas"
+  },
   "inventory-access": {
     "invalid-provider": "Necesitas una asociación válida con una empresa proveedora para gestionar el inventario.",
     "foreign-products": "La respuesta de inventario no pertenece a tu empresa proveedora.",
@@ -330,6 +370,7 @@
     "reject-reason": "Motivo del Rechazo",
     "reject-placeholder": "Explica por qué se rechaza esta solicitud",
     "reject-cancel": "Cancelar",
+    "empty": "No hay solicitudes de combustible disponibles",
     "reject-confirm": "Confirmar Rechazo"
   },
   "request-form": {
@@ -356,6 +397,7 @@
     "status": "Estado",
     "actions": "Acciones",
     "view": "Ver Detalle",
+    "empty": "No hay órdenes disponibles",
     "delete": "Eliminar"
   },
   "order-detail": {

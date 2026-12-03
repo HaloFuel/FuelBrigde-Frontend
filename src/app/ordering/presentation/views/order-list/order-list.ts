@@ -2,6 +2,7 @@ import { AfterViewChecked, Component, computed, inject, OnInit, ViewChild } from
 import { OrderingStore } from '../../../application/ordering.store';
 import { Router } from '@angular/router';
 import { MatSort, MatSortHeader } from '@angular/material/sort';
+import { MatNoDataRow } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
 import {
   MatCell, MatCellDef, MatColumnDef, MatHeaderCell, MatHeaderCellDef, MatHeaderRow,
@@ -19,6 +20,7 @@ import { DecimalPipe } from '@angular/common';
 @Component({
   selector: 'app-order-list',
   imports: [
+    MatNoDataRow,
     DecimalPipe,
     TranslatePipe,
     MatProgressSpinner,
