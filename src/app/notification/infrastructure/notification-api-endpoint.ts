@@ -1,71 +1,54 @@
 import { HttpClient } from '@angular/common/http';
-import { Observable, catchError, map } from 'rxjs';
-import { BaseApiEndpoint } from '../../shared/infrastructure/base-api-endpoint';
+import { catchError, map, Observable } from 'rxjs';
+import { ErrorHandlingEnabledBaseType } from '../../shared/infrastructure/error-handling-enabled-base-type';
 import { environment } from '../../../environments/environment';
 import { Notification } from '../domain/model/notification.entity';
-import { NotificationResource, NotificationsResponse } from './notification-response';
+import { NotificationResource } from './notification-response';
 import { NotificationAssembler } from './notification-assembler';
 
-const notificationsEndpointUrl = `${environment.serverBasePath}${environment.notificationEndpointPath}`;
+const notificationsUrl = `${environment.serverBasePath}${environment.notificationEndpointPath}`;
 
-export class NotificationApiEndpoint extends BaseApiEndpoint<
-Notification,
-  NotificationResource,
-  NotificationsResponse,
-NotificationAssembler
-> {
-  constructor(http: HttpClient) {
-    super(http, notificationsEndpointUrl, new NotificationAssembler());
+/**
+ * @summary Endpoint API para notificaciones (notifications).
+ * @remarks No extiende BaseApiEndpoint: el backend solo soporta listar por
+ * usuario (y su variante "no leídas") y marcar como leída con una acción
+ * propia (POST .../mark-as-read); no admite eliminar, marcar como no leída,
+ * ni consultar por pedido. Las notificaciones las crea el backend solo
+ * cuando un pedido cambia de estado.
+ * @author FuelBridge Platform
+ */
+export class NotificationApiEndpoint extends ErrorHandlingEnabledBaseType {
+  private readonly assembler = new NotificationAssembler();
+
+  constructor(private readonly http: HttpClient) {
+    super();
   }
 
-  getNotificationsByUser(userId: string): Observable<Notification[]> {
-    return this.http
-      .get<NotificationResource[]>(`${this.endpointUrl}?userId=${userId}&_sort=createdAt&_order=desc`)
-      .pipe(
-        map((response) => response.map((r) => this.assembler.toEntityFromResource(r))),
-        catchError(this.handleError(`Failed to fetch notifications for user ${userId}`)),
-      );
-  }
-
-  getUnreadNotificationsByUser(userId: string): Observable<Notification[]> {
-    return this.http
-      .get<NotificationResource[]>(
-        `${this.endpointUrl}?userId=${userId}&isRead=false&_sort=createdAt&_order=desc`,
-      )
-      .pipe(
-        map((response) => response.map((r) => this.assembler.toEntityFromResource(r))),
-        catchError(this.handleError(`Failed to fetch unread notifications for user ${userId}`)),
-      );
-  }
-
-  getNotificationsByOrder(orderId: string): Observable<Notification[]> {
-    return this.http
-      .get<NotificationResource[]>(`${this.endpointUrl}?orderId=${orderId}&_sort=createdAt&_order=desc`)
-      .pipe(
-        map((response) => response.map((r) => this.assembler.toEntityFromResource(r))),
-        catchError(this.handleError(`Failed to fetch notifications for order ${orderId}`)),
-      );
-  }
-
-  createNotification(
-    request: Pick<Notification, 'userId' | 'orderId' | 'type' | 'message'>,
-  ): Observable<Notification> {
-    const payload = { ...request, isRead: false, createdAt: new Date().toISOString() };
-    return this.http.post<NotificationResource>(this.endpointUrl, payload).pipe(
-      map((resource) => this.assembler.toEntityFromResource(resource)),
-      catchError(this.handleError('Failed to create notification')),
+  getByUser(userId: string): Observable<Notification[]> {
+    return this.http.get<NotificationResource[]>(`${notificationsUrl}/user/${userId}`).pipe(
+      map((resources) => this.assembler.toEntitiesFromResources(resources)),
+      catchError(this.handleError(`Failed to fetch notifications for user ${userId}`)),
     );
   }
 
-  updateReadState(
-    notificationId: string,
-    request: Pick<Notification, 'isRead'>,
-  ): Observable<Notification> {
-    return this.http
-      .patch<NotificationResource>(`${this.endpointUrl}/${notificationId}`, request)
-      .pipe(
-        map((resource) => this.assembler.toEntityFromResource(resource)),
-        catchError(this.handleError(`Failed to update read state for notification ${notificationId}`)),
-      );
+  getUnreadByUser(userId: string): Observable<Notification[]> {
+    return this.http.get<NotificationResource[]>(`${notificationsUrl}/user/${userId}/unread`).pipe(
+      map((resources) => this.assembler.toEntitiesFromResources(resources)),
+      catchError(this.handleError(`Failed to fetch unread notifications for user ${userId}`)),
+    );
+  }
+
+  getById(notificationId: string): Observable<Notification> {
+    return this.http.get<NotificationResource>(`${notificationsUrl}/${notificationId}`).pipe(
+      map((resource) => this.assembler.toEntityFromResource(resource)),
+      catchError(this.handleError(`Failed to fetch notification with id ${notificationId}`)),
+    );
+  }
+
+  markAsRead(notificationId: string): Observable<Notification> {
+    return this.http.post<NotificationResource>(`${notificationsUrl}/${notificationId}/mark-as-read`, {}).pipe(
+      map((resource) => this.assembler.toEntityFromResource(resource)),
+      catchError(this.handleError(`Failed to mark notification ${notificationId} as read`)),
+    );
   }
 }

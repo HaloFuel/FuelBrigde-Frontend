@@ -380,16 +380,21 @@
     }
   },
   "notification-type": {
-    "order_created": "Order Created",
-    "order_approved": "Order Approved",
+    "new_request": "New Request",
+    "request_pending": "Request Pending",
+    "order_accepted": "Order Accepted",
     "order_rejected": "Order Rejected",
     "order_dispatched": "Order Dispatched",
     "order_delivered": "Order Delivered",
-    "order_closed": "Order Closed",
-    "payment_registered": "Payment Registered",
-    "payment_approved": "Payment Approved",
-    "delivery_assigned": "Delivery Assigned",
-    "delivery_in_transit": "Delivery in Transit"
+    "order_confirmed": "Order Confirmed",
+    "order_cancelled": "Order Cancelled",
+    "delivery_dispatched": "Delivery Dispatched",
+    "delivery_completed": "Delivery Completed",
+    "delivery_failed": "Delivery Failed",
+    "payment_received": "Payment Received",
+    "payment_completed": "Payment Completed",
+    "payment_refunded": "Payment Refunded",
+    "general": "General"
   }
 
 }

@@ -380,15 +380,20 @@
     }
   },
   "notification-type": {
-    "order_created": "Orden Creada",
-    "order_approved": "Orden Aprobada",
-    "order_rejected": "Orden Rechazada",
-    "order_dispatched": "Orden Despachada",
-    "order_delivered": "Orden Entregada",
-    "order_closed": "Orden Cerrada",
-    "payment_registered": "Pago Registrado",
-    "payment_approved": "Pago Aprobado",
-    "delivery_assigned": "Entrega Asignada",
-    "delivery_in_transit": "Entrega en Tránsito"
+    "new_request": "Nueva Solicitud",
+    "request_pending": "Solicitud Pendiente",
+    "order_accepted": "Pedido Aceptado",
+    "order_rejected": "Pedido Rechazado",
+    "order_dispatched": "Pedido Despachado",
+    "order_delivered": "Pedido Entregado",
+    "order_confirmed": "Pedido Confirmado",
+    "order_cancelled": "Pedido Cancelado",
+    "delivery_dispatched": "Entrega Despachada",
+    "delivery_completed": "Entrega Completada",
+    "delivery_failed": "Entrega Fallida",
+    "payment_received": "Pago Recibido",
+    "payment_completed": "Pago Completado",
+    "payment_refunded": "Pago Reembolsado",
+    "general": "General"
   }
 }

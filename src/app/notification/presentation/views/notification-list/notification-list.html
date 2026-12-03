@@ -115,32 +115,20 @@
           </div>
 
           <div class="notification-actions">
-            <button
-              mat-icon-button
-              (click)="onToggleRead(notification)"
-              [disabled]="store.isLoading()"
-              [attr.aria-label]="(notification.isRead ? 'notification-list.mark-unread-tooltip' : 'notification-list.mark-read-tooltip') | translate"
-              [matTooltip]="
-                (notification.isRead
-                  ? 'notification-list.mark-unread-tooltip'
-                  : 'notification-list.mark-read-tooltip'
-                ) | translate
-              "
-            >
-              <mat-icon>
-                {{ notification.isRead ? 'mark_email_unread' : 'mark_email_read' }}
-              </mat-icon>
-            </button>
-            <button
-              mat-icon-button
-              color="warn"
-              (click)="onDelete(notification.id)"
-              [disabled]="store.isLoading()"
-              [attr.aria-label]="'notification-list.delete-tooltip' | translate"
-              [matTooltip]="'notification-list.delete-tooltip' | translate"
-            >
-              <mat-icon>close</mat-icon>
-            </button>
+            <!-- El backend no admite eliminar notificación ni marcar como no
+                 leída: solo se muestra el botón de marcar como leída, y solo
+                 mientras esté pendiente. -->
+            @if (!notification.isRead) {
+              <button
+                mat-icon-button
+                (click)="onMarkAsRead(notification)"
+                [disabled]="store.isLoading()"
+                [attr.aria-label]="'notification-list.mark-read-tooltip' | translate"
+                [matTooltip]="'notification-list.mark-read-tooltip' | translate"
+              >
+                <mat-icon>mark_email_read</mat-icon>
+              </button>
+            }
           </div>
         </mat-card>
       }
