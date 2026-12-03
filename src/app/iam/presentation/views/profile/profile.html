@@ -1,0 +1,35 @@
+<div class="profile-container">
+  <mat-card class="profile-card">
+    <div class="profile-header">
+      <mat-icon class="profile-avatar" aria-hidden="true">account_circle</mat-icon>
+      <div>
+        <h1>{{ session()?.username }}</h1>
+        <p class="profile-subtitle">{{ 'profile.title' | translate }}</p>
+      </div>
+    </div>
+
+    <div class="profile-field">
+      <span class="profile-label">{{ 'profile.username' | translate }}</span>
+      <span class="profile-value">{{ session()?.username }}</span>
+    </div>
+
+    <div class="profile-field">
+      <span class="profile-label">{{ 'profile.role' | translate }}</span>
+      <span class="profile-value">{{ session()?.roles?.join(', ') }}</span>
+    </div>
+
+    @if (session()?.companyId) {
+      <div class="profile-field">
+        <span class="profile-label">{{ 'profile.company' | translate }}</span>
+        <span class="profile-value">{{ session()?.companyId }}</span>
+      </div>
+    }
+
+    @if (session()?.providerId) {
+      <div class="profile-field">
+        <span class="profile-label">{{ 'profile.provider' | translate }}</span>
+        <span class="profile-value">{{ session()?.providerId }}</span>
+      </div>
+    }
+  </mat-card>
+</div>
