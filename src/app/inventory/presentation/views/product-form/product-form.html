@@ -1,15 +1,22 @@
 <div class="product-form-container">
   <header class="page-header">
     <div class="header-content">
-      <h1>{{ (isEditMode ? 'product-form.edit-title' : 'product-form.create-title') | translate }}</h1>
-      <p>{{ (isEditMode ? 'product-form.edit-subtitle' : 'product-form.create-subtitle') | translate }}</p>
+      <h1>{{ (isEditMode() ? 'product-form.edit-title' : 'product-form.create-title') | translate }}</h1>
+      <p>{{ (isEditMode() ? 'product-form.edit-subtitle' : 'product-form.create-subtitle') | translate }}</p>
     </div>
   </header>
 
-  @if (store.error()) {
-    <div class="error-container">
+  @if (!providerId()) {
+    <div class="error-container" role="alert">{{ 'inventory-access.invalid-provider' | translate }}</div>
+  } @else if (!currentSession() || (store.isLoading() && !canShowForm())) {
+    <div class="loading-shade" role="status">
+      <mat-spinner diameter="50"></mat-spinner>
+      <p>{{ 'product-inventory.loading' | translate }}</p>
+    </div>
+  } @else if (store.error()) {
+    <div class="error-container" role="alert">
       <mat-icon>error_outline</mat-icon>
-      <p>{{ store.error() }}</p>
+      <p>{{ store.error() | translate }}</p>
     </div>
   }
 
@@ -20,116 +27,118 @@
     </div>
   }
 
-  <mat-card class="form-card">
-    <mat-card-content>
-      <form [formGroup]="productForm" (ngSubmit)="onSubmit()">
+  @if (canShowForm()) {
+    <mat-card class="form-card">
+      <mat-card-content>
+        <form [formGroup]="productForm" (ngSubmit)="onSubmit()">
 
-        <!-- Name Field -->
-        <mat-form-field appearance="outline">
-          <mat-label>{{ 'product-form.fields.name' | translate }}</mat-label>
-          <input matInput formControlName="name" [placeholder]="'product-form.placeholders.name' | translate">
-          <mat-icon matPrefix>label</mat-icon>
-          @if (productForm.get('name')?.invalid && productForm.get('name')?.touched) {
-            <mat-error>{{ getErrorMessage('name') }}</mat-error>
-          }
-        </mat-form-field>
-
-        <!-- Type Field -->
-        <mat-form-field appearance="outline">
-          <mat-label>{{ 'product-form.fields.type' | translate }}</mat-label>
-          <mat-select formControlName="type" [disabled]="isEditMode">
-            @for (type of fuelTypes; track type.value) {
-              <mat-option [value]="type.value">{{ type.label | translate }}</mat-option>
-            }
-          </mat-select>
-          <mat-icon matPrefix>local_gas_station</mat-icon>
-          @if (productForm.get('type')?.invalid && productForm.get('type')?.touched) {
-            <mat-error>{{ getErrorMessage('type') }}</mat-error>
-          }
-        </mat-form-field>
-
-        <!-- Description Field -->
-        <mat-form-field appearance="outline">
-          <mat-label>{{ 'product-form.fields.description' | translate }}</mat-label>
-          <textarea matInput formControlName="description" rows="3"
-                    [placeholder]="'product-form.placeholders.description' | translate"></textarea>
-          <mat-icon matPrefix>description</mat-icon>
-          @if (productForm.get('description')?.invalid && productForm.get('description')?.touched) {
-            <mat-error>{{ getErrorMessage('description') }}</mat-error>
-          }
-        </mat-form-field>
-
-        <!-- Price and Unit Row -->
-        <div class="form-row">
+          <!-- Name Field -->
           <mat-form-field appearance="outline">
-            <mat-label>{{ 'product-form.fields.price' | translate }}</mat-label>
-            <input matInput type="number" formControlName="pricePerLiter" step="0.01"
-                   [placeholder]="'product-form.placeholders.price' | translate">
-            <span matPrefix>S/&nbsp;</span>
-            <mat-icon matSuffix>attach_money</mat-icon>
-            @if (productForm.get('pricePerLiter')?.invalid && productForm.get('pricePerLiter')?.touched) {
-              <mat-error>{{ getErrorMessage('pricePerLiter') }}</mat-error>
+            <mat-label>{{ 'product-form.fields.name' | translate }}</mat-label>
+            <input matInput formControlName="name" [placeholder]="'product-form.placeholders.name' | translate">
+            <mat-icon matPrefix>label</mat-icon>
+            @if (productForm.get('name')?.invalid && productForm.get('name')?.touched) {
+              <mat-error>{{ getErrorMessage('name') }}</mat-error>
             }
           </mat-form-field>
 
+          <!-- Type Field -->
           <mat-form-field appearance="outline">
-            <mat-label>{{ 'product-form.fields.unit' | translate }}</mat-label>
-            <mat-select formControlName="unit" [disabled]="isEditMode">
-              @for (unit of units; track unit.value) {
-                <mat-option [value]="unit.value">{{ unit.label | translate }}</mat-option>
+            <mat-label>{{ 'product-form.fields.type' | translate }}</mat-label>
+            <mat-select formControlName="type" [disabled]="isEditMode()">
+              @for (type of fuelTypes; track type.value) {
+                <mat-option [value]="type.value">{{ type.label | translate }}</mat-option>
               }
             </mat-select>
-            <mat-icon matPrefix>straighten</mat-icon>
-          </mat-form-field>
-        </div>
-
-        <!-- Stock and Capacity Row -->
-        <div class="form-row">
-          <mat-form-field appearance="outline">
-            <mat-label>{{ 'product-form.fields.available-stock' | translate }}</mat-label>
-            <input matInput type="number" formControlName="availableStock" step="1">
-            <mat-icon matPrefix>inventory_2</mat-icon>
-            @if (productForm.get('availableStock')?.invalid && productForm.get('availableStock')?.touched) {
-              <mat-error>{{ getErrorMessage('availableStock') }}</mat-error>
+            <mat-icon matPrefix>local_gas_station</mat-icon>
+            @if (productForm.get('type')?.invalid && productForm.get('type')?.touched) {
+              <mat-error>{{ getErrorMessage('type') }}</mat-error>
             }
           </mat-form-field>
 
+          <!-- Description Field -->
           <mat-form-field appearance="outline">
-            <mat-label>{{ 'product-form.fields.capacity' | translate }}</mat-label>
-            <input matInput type="number" formControlName="capacity" step="1">
-            <mat-icon matPrefix>warehouse</mat-icon>
-            @if (productForm.get('capacity')?.invalid && productForm.get('capacity')?.touched) {
-              <mat-error>{{ getErrorMessage('capacity') }}</mat-error>
+            <mat-label>{{ 'product-form.fields.description' | translate }}</mat-label>
+            <textarea matInput formControlName="description" rows="3"
+                      [placeholder]="'product-form.placeholders.description' | translate"></textarea>
+            <mat-icon matPrefix>description</mat-icon>
+            @if (productForm.get('description')?.invalid && productForm.get('description')?.touched) {
+              <mat-error>{{ getErrorMessage('description') }}</mat-error>
             }
           </mat-form-field>
-        </div>
 
-        <!-- Active Toggle (only in edit mode) -->
-        @if (isEditMode) {
-          <div class="toggle-field">
-            <mat-slide-toggle formControlName="isActive">
-              {{ 'product-form.fields.active' | translate }}
-            </mat-slide-toggle>
+          <!-- Price and Unit Row -->
+          <div class="form-row">
+            <mat-form-field appearance="outline">
+              <mat-label>{{ 'product-form.fields.price' | translate }}</mat-label>
+              <input matInput type="number" formControlName="pricePerLiter" step="0.01"
+                     [placeholder]="'product-form.placeholders.price' | translate">
+              <span matPrefix>S/&nbsp;</span>
+              <mat-icon matSuffix>attach_money</mat-icon>
+              @if (productForm.get('pricePerLiter')?.invalid && productForm.get('pricePerLiter')?.touched) {
+                <mat-error>{{ getErrorMessage('pricePerLiter') }}</mat-error>
+              }
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>{{ 'product-form.fields.unit' | translate }}</mat-label>
+              <mat-select formControlName="unit" [disabled]="isEditMode()">
+                @for (unit of units; track unit.value) {
+                  <mat-option [value]="unit.value">{{ unit.label | translate }}</mat-option>
+                }
+              </mat-select>
+              <mat-icon matPrefix>straighten</mat-icon>
+            </mat-form-field>
           </div>
-        }
 
-        <!-- Form Actions -->
-        <div class="form-actions">
-          <button mat-button type="button" (click)="onCancel()" [disabled]="store.isLoading()">
-            <mat-icon>cancel</mat-icon>
-            {{ 'product-form.cancel' | translate }}
-          </button>
-          <button mat-raised-button color="primary" type="submit" [disabled]="store.isLoading()">
-            @if (store.isLoading()) {
-              <mat-spinner diameter="20"></mat-spinner>
-            } @else {
-              <mat-icon>save</mat-icon>
-            }
-            {{ (isEditMode ? 'product-form.update' : 'product-form.create') | translate }}
-          </button>
-        </div>
+          <!-- Stock and Capacity Row -->
+          <div class="form-row">
+            <mat-form-field appearance="outline">
+              <mat-label>{{ 'product-form.fields.available-stock' | translate }}</mat-label>
+              <input matInput type="number" formControlName="availableStock" step="1">
+              <mat-icon matPrefix>inventory_2</mat-icon>
+              @if (productForm.get('availableStock')?.invalid && productForm.get('availableStock')?.touched) {
+                <mat-error>{{ getErrorMessage('availableStock') }}</mat-error>
+              }
+            </mat-form-field>
 
-      </form>
-    </mat-card-content>
-  </mat-card>
+            <mat-form-field appearance="outline">
+              <mat-label>{{ 'product-form.fields.capacity' | translate }}</mat-label>
+              <input matInput type="number" formControlName="capacity" step="1">
+              <mat-icon matPrefix>warehouse</mat-icon>
+              @if (productForm.get('capacity')?.invalid && productForm.get('capacity')?.touched) {
+                <mat-error>{{ getErrorMessage('capacity') }}</mat-error>
+              }
+            </mat-form-field>
+          </div>
+
+          <!-- Active Toggle (only in edit mode) -->
+          @if (isEditMode()) {
+            <div class="toggle-field">
+              <mat-slide-toggle formControlName="isActive">
+                {{ 'product-form.fields.active' | translate }}
+              </mat-slide-toggle>
+            </div>
+          }
+
+          <!-- Form Actions -->
+          <div class="form-actions">
+            <button mat-button type="button" (click)="onCancel()" [disabled]="store.isLoading()">
+              <mat-icon>cancel</mat-icon>
+              {{ 'product-form.cancel' | translate }}
+            </button>
+            <button mat-raised-button color="primary" type="submit" [disabled]="store.isLoading()">
+              @if (store.isLoading()) {
+                <mat-spinner diameter="20"></mat-spinner>
+              } @else {
+                <mat-icon>save</mat-icon>
+              }
+              {{ (isEditMode() ? 'product-form.update' : 'product-form.create') | translate }}
+            </button>
+          </div>
+
+        </form>
+      </mat-card-content>
+    </mat-card>
+  }
 </div>

@@ -8,6 +8,11 @@
     "notifications": "Notifications",
     "reports": "Reports"
   },
+  "inventory-access": {
+    "invalid-provider": "A valid provider company association is required to manage inventory.",
+    "foreign-products": "The inventory response does not belong to your provider company.",
+    "product-unavailable": "This product is unavailable for your provider company."
+  },
   "inventory": {
     "products": "Products",
     "add-product": "Add Product",
@@ -55,6 +60,8 @@
     "go-home": "Go to Home"
   },
   "product-inventory": {
+    "loading": "Loading products…",
+    "updating": "Updating products…",
     "title": "Product Inventory",
     "subtitle": "Manage your fuel products",
     "show-all": "Show All",
@@ -65,7 +72,7 @@
     "fields": {
       "name": "Product Name",
       "type": "Fuel Type",
-      "price": "Price per Liter",
+      "price": "Price per unit",
       "unit": "Unit",
       "status": "Status"
     }
@@ -99,7 +106,7 @@
       "name": "Product Name",
       "type": "Fuel Type",
       "description": "Description",
-      "price": "Price per Liter",
+      "price": "Price per unit",
       "unit": "Unit",
       "available-stock": "Available Stock",
       "capacity": "Storage Capacity",

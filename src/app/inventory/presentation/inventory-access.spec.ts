@@ -95,7 +95,7 @@ describe('Inventory route authorization', () => {
   it('retains provider Add, Edit and Delete actions and checks child navigation after a role change', async () => {
     login(['ROLE_PROVIDER']);
     const harness = await RouterTestingHarness.create('/inventory/product-inventory');
-    const read = http.expectOne((req) => req.url.endsWith('/fuel-products'));
+    const read = http.expectOne((req) => req.url.endsWith('/fuel-products/provider/7'));
     expect(read.request.method).toBe('GET');
     read.flush([product]);
     harness.detectChanges();
@@ -123,8 +123,6 @@ describe('Inventory route authorization', () => {
       expect(harness.routeNativeElement?.querySelector('app-product-form')).not.toBeNull();
       if (path.endsWith('/42')) {
         http.expectOne((req) => req.url.endsWith('/fuel-products/42')).flush(product);
-        // The existing edit form populates its values after a 500ms timeout.
-        await new Promise((resolve) => setTimeout(resolve, 550));
       }
     });
   }
