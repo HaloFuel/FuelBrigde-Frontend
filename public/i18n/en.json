@@ -305,6 +305,7 @@
     "reject-reason": "Rejection Reason",
     "reject-placeholder": "Explain why this request is being rejected",
     "reject-cancel": "Cancel",
+    "empty": "No fuel requests available",
     "reject-confirm": "Confirm Reject"
   },
   "request-form": {
@@ -331,6 +332,7 @@
     "status": "Status",
     "actions": "Actions",
     "view": "View Details",
+    "empty": "No orders available",
     "delete": "Delete"
   },
   "order-detail": {

@@ -17,6 +17,7 @@
   <mat-error>{{ store.error() }}</mat-error>
 }
 
+<div class="table-container"> 
 <table mat-table [dataSource]="dataSource()" class="mat-elevation-z8" matSort matSortActive="id" matSortDirection="asc" matSortDisableClear>
   <ng-container matColumnDef="id">
     <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'order-list.id' | translate }}</th>
@@ -71,5 +72,18 @@
 
   <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
   <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+
+  <tr class="mat-row" *matNoDataRow>
+  <td class="mat-cell" colspan="6">
+    @if (!store.loading() && !store.error()) {
+      <div class="empty-state">
+        <mat-icon aria-hidden="true">shopping_cart</mat-icon>
+        <span>{{ 'order-list.empty' | translate }}</span>
+      </div>
+    }
+  </td>
+</tr>
+
 </table>
+</div>
 <mat-paginator [pageSizeOptions]="[5,10,20]" showFirstLastButtons></mat-paginator>

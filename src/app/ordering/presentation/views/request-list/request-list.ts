@@ -6,6 +6,7 @@ import { Request } from '../../../domain/model/request.entity';
 import { FormsModule } from '@angular/forms';
 import { MatSort, MatSortHeader } from '@angular/material/sort';
 import { MatPaginator } from '@angular/material/paginator';
+import { MatNoDataRow } from '@angular/material/table';
 import {
   MatCell, MatCellDef, MatColumnDef, MatHeaderCell, MatHeaderCellDef, MatHeaderRow,
   MatHeaderRowDef, MatRow, MatRowDef, MatTable, MatTableDataSource
@@ -22,6 +23,7 @@ import { DatePipe } from '@angular/common';
 @Component({
   selector: 'app-request-list',
   imports: [
+    MatNoDataRow,
     DatePipe,
     FormsModule,
     TranslatePipe,

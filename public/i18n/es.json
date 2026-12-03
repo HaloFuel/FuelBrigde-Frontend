@@ -305,6 +305,7 @@
     "reject-reason": "Motivo del Rechazo",
     "reject-placeholder": "Explica por qué se rechaza esta solicitud",
     "reject-cancel": "Cancelar",
+    "empty": "No hay solicitudes de combustible disponibles",
     "reject-confirm": "Confirmar Rechazo"
   },
   "request-form": {
@@ -331,6 +332,7 @@
     "status": "Estado",
     "actions": "Acciones",
     "view": "Ver Detalle",
+    "empty": "No hay órdenes disponibles",
     "delete": "Eliminar"
   },
   "order-detail": {
