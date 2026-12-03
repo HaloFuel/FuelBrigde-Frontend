@@ -48,6 +48,9 @@ export class OrderDetail {
   order: Signal<Order | undefined> = computed(() => undefined);
 
   constructor() {
+    // Estado actualizado (la Saga y Payment cambian la orden desde el backend).
+    this.store.refresh();
+
     this.route.params.subscribe(params => {
       this.orderId = params['id'] ?? null;
 
@@ -77,6 +80,9 @@ export class OrderDetail {
    */
   cancelOrder(order: Order) {
     if (this.store.loading()) {
+      return;
+    }
+    if (!window.confirm('¿Cancelar esta orden? Esta acción no se puede deshacer.')) {
       return;
     }
     this.store.cancelOrder(order.id);

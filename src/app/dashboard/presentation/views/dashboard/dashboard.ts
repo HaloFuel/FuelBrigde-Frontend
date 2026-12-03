@@ -196,6 +196,10 @@ export class Dashboard implements OnInit {
   }
 
   private loadDashboardData(): void {
+    // Es la primera vista tras el login: recarga el store de Ordering para no
+    // mostrar solicitudes/órdenes de una sesión anterior.
+    this.orderingStore.refresh();
+
     const providerId = this.iam.providerId();
     const companyId = this.iam.companyId();
 

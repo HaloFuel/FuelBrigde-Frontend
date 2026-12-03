@@ -3,6 +3,7 @@ import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angu
 import { ActivatedRoute, Router } from '@angular/router';
 import { OrderingStore } from '../../../application/ordering.store';
 import { Request } from '../../../domain/model/request.entity';
+import { IamStore } from '../../../../iam/application/iam.store';
 import { TranslatePipe } from '@ngx-translate/core';
 import { MatError, MatFormField, MatInput, MatLabel } from '@angular/material/input';
 import { MatButton } from '@angular/material/button';
@@ -37,13 +38,17 @@ export class RequestForm {
   private route  = inject(ActivatedRoute);
   private router = inject(Router);
   readonly store = inject(OrderingStore);
+  private readonly iam = inject(IamStore);
 
   // Reactive form group for fuel request creation and editing
+  // Los IDs del backend son numéricos (Long autoincremental): 1, 2, 101...
+  // minLength(3) rechazaba todo ID menor a 100.
+  private static readonly numericId = Validators.pattern(/^\d+$/);
 
   form = this.fb.group({
-    clientId:            new FormControl<string>('',   { nonNullable: true, validators: [Validators.required, Validators.minLength(3)] }),
-    providerId:          new FormControl<string>('',   { nonNullable: true, validators: [Validators.required, Validators.minLength(3)] }),
-    productId:           new FormControl<string>('',   { nonNullable: true, validators: [Validators.required, Validators.minLength(3)] }),
+    clientId:            new FormControl<string>('',   { nonNullable: true, validators: [Validators.required, RequestForm.numericId] }),
+    providerId:          new FormControl<string>('',   { nonNullable: true, validators: [Validators.required, RequestForm.numericId] }),
+    productId:           new FormControl<string>('',   { nonNullable: true, validators: [Validators.required, RequestForm.numericId] }),
     quantity:            new FormControl<number | null>(null, { validators: [Validators.required, Validators.min(1)] }),
     unit:                new FormControl<string>('LITERS', { nonNullable: true, validators: [Validators.required] }),
     desiredDeliveryDate: new FormControl<Date | null>(null, { validators: [Validators.required] }),
@@ -66,6 +71,13 @@ export class RequestForm {
   ];
 
   constructor() {
+    // El comprador solo puede pedir para su propia empresa: se toma de la sesión.
+    const companyId = this.iam.companyId();
+    if (companyId) {
+      this.form.controls.clientId.setValue(companyId);
+      this.form.controls.clientId.disable();
+    }
+
     this.route.params.subscribe(params => {
       this.requestId = params['id'] ?? null;
       this.isEdit    = !!this.requestId;
@@ -94,19 +106,23 @@ export class RequestForm {
   submit() {
     if (this.form.invalid) return;
 
+    // getRawValue incluye clientId aunque esté deshabilitado (tomado de la sesión).
+    const value   = this.form.getRawValue();
     const now     = new Date().toISOString();
-    const dateVal = this.form.value.desiredDeliveryDate;
-    const desired = dateVal instanceof Date ? dateVal.toISOString() : new Date(dateVal!).toISOString();
+    const dateVal = value.desiredDeliveryDate;
+    const date    = dateVal instanceof Date ? dateVal : new Date(dateVal!);
+    // Fecha local YYYY-MM-DD: toISOString() pasa a UTC y puede correr el día.
+    const desired = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
     const request = new Request({
       id:                  this.requestId ?? '',
-      clientId:            this.form.value.clientId!,
-      providerId:          this.form.value.providerId!,
-      productId:           this.form.value.productId!,
-      quantity:            this.form.value.quantity!,
-      unit:                this.form.value.unit!,
+      clientId:            value.clientId,
+      providerId:          value.providerId,
+      productId:           value.productId,
+      quantity:            value.quantity!,
+      unit:                value.unit,
       desiredDeliveryDate: desired,
-      deliveryAddress:     this.form.value.deliveryAddress!,
+      deliveryAddress:     value.deliveryAddress,
       status:              'PENDING',
       rejectionReason:     null,
       createdAt:           now,
@@ -115,8 +131,9 @@ export class RequestForm {
 
     // El backend no admite editar una solicitud existente (no hay PUT
     // /fuel-requests/{id}); toda solicitud enviada se crea de nuevo.
-    this.store.addRequest(request);
-    this.router.navigate(['/ordering/request-list']).then();
+    // Se navega solo cuando el backend confirma: así un error queda visible en
+    // el formulario y la lista no se recarga antes de que exista la solicitud.
+    this.store.addRequest(request, () => this.router.navigate(['/ordering/request-list']).then());
   }
 
 

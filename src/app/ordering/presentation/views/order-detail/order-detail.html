@@ -80,15 +80,10 @@
       </div>
 
       <div class="actions">
+        <!-- Sin botón "Confirmar": en el backend una orden CONFIRMED ya no puede
+             despacharse (dispatch exige PENDING), así que dejaba la orden sin salida.
+             El avance PENDING → DISPATCHED lo hace la Saga al programar la entrega. -->
         @if (o.status === 'PENDING') {
-          <button
-            mat-raised-button
-            color="primary"
-            [disabled]="store.loading()"
-            (click)="confirmOrder(o)">
-            <mat-icon>check_circle</mat-icon>
-            {{ 'order-detail.confirm' | translate }}
-          </button>
           <button
             mat-raised-button
             color="warn"
