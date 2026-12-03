@@ -108,7 +108,12 @@
         <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="order-row" (click)="viewOrder(row)"></tr>
 
         <tr class="mat-row" *matNoDataRow>
-          <td class="mat-cell no-data" colspan="5">No active orders</td>
+          <td class="mat-cell no-data" colspan="5">
+  <div class="empty-state">
+    <mat-icon aria-hidden="true">inventory_2</mat-icon>
+    <span>No active orders</span>
+  </div>
+</td>
         </tr>
       </table>
     </mat-card-content>

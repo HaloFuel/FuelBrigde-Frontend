@@ -246,3 +246,164 @@
   overflow: hidden;
   border: 1px solid #e8edf5;
 }
+
+
+
+/* Dashboard layout improvements */
+.dashboard-container {
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+  gap: 24px;
+  background: transparent;
+}
+
+.page-title {
+  font-size: 28px;
+  color: #1e293b;
+}
+
+.page-subtitle,
+.orders-subtitle,
+.kpi-label,
+.kpi-unit {
+  color: #64748b;
+}
+
+/* Responsive KPI cards */
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.kpi-card {
+  min-width: 0;
+  width: 100%;
+}
+
+.kpi-card mat-card-content {
+  min-height: 100px;
+}
+
+.kpi-info {
+  min-width: 0;
+}
+
+.kpi-value {
+  overflow-wrap: anywhere;
+}
+
+/* Consistent cards */
+.kpi-card,
+.chart-card,
+.orders-card {
+  min-width: 0;
+  border-radius: 12px !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05) !important;
+}
+
+.orders-header {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.orders-card mat-card-content {
+  overflow-x: auto;
+}
+
+.orders-table th {
+  color: #64748b;
+  background: #f8fafc;
+}
+
+.orders-table td {
+  overflow-wrap: anywhere;
+}
+
+/* Empty state */
+.no-data {
+  padding: 40px 16px !important;
+  color: #64748b;
+  font-size: 14px;
+  text-align: center;
+  background: #f8fafc;
+}
+
+/* Button interaction */
+.view-all-btn:hover {
+  background: #eff6ff;
+}
+
+.view-all-btn:focus-visible,
+.view-btn:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 3px;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .dashboard-container {
+    padding: 0;
+    gap: 16px;
+  }
+
+  .chart-card mat-card-content,
+  .orders-card mat-card-content {
+    padding: 16px !important;
+  }
+
+  .orders-table {
+    min-width: 560px;
+  }
+
+  .page-title {
+    font-size: 24px;
+  }
+}
+
+@media (max-width: 600px) {
+  .kpi-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kpi-value {
+    font-size: 26px;
+  }
+
+  .view-all-btn {
+    max-width: 100%;
+  }
+}
+
+
+/* Empty state */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+  text-align: center;
+  color: #64748b;
+}
+
+.empty-state mat-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  font-size: 28px;
+  background: #e2e8f0;
+  color: #64748b;
+  border-radius: 50%;
+}
+
+.empty-state span {
+  font-size: 14px;
+  font-weight: 500;
+}
