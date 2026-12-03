@@ -91,7 +91,8 @@ export class OrderList implements AfterViewChecked {
   }
 
   deleteOrder(id: string) {
-    this.store.deleteOrder(id);
+    // El backend no borra pedidos; esta acción cancela el pedido (POST /fuel-orders/{id}/cancel).
+    this.store.cancelOrder(id);
   }
 
   shortId(id: string): string {

@@ -62,66 +62,24 @@ export class OrderDetail {
   }
 
   /**
-   * Sprint 1 - US-12
-   * Prevents premature dispatch status updates.
-   * Creates a new order object without modifying the original.
+   * Confirma un pedido PENDING (POST /fuel-orders/{id}/confirm). El despacho
+   * ya no se hace desde Ordering: se hace creando una entrega en Fulfillment.
    */
-  dispatch(order: Order) {
-
-    // Prevent invalid or duplicate dispatch requests
-    if (order.status !== 'CREATED' || this.store.loading()) {
+  confirmOrder(order: Order) {
+    if (order.status !== 'PENDING' || this.store.loading()) {
       return;
     }
-
-    const now = new Date().toISOString();
-
-    // Create a new order to preserve the original data
-    const dispatchedOrder = new Order({
-      id: order.id,
-      requestId: order.requestId,
-      clientId: order.clientId,
-      providerId: order.providerId,
-      productId: order.productId,
-      quantity: order.quantity,
-      unit: order.unit,
-      totalAmount: order.totalAmount,
-      deliveryAddress: order.deliveryAddress,
-      status: 'DISPATCHED',
-      dispatchedAt: now,
-      deliveredAt: order.deliveredAt,
-      closedAt: order.closedAt,
-      createdAt: order.createdAt,
-      updatedAt: now
-    });
-
-    // Send the updated order through the store
-    this.store.updateOrder(dispatchedOrder);
+    this.store.confirmOrder(order.id);
   }
 
   /**
-   * Confirms the delivery of a dispatched fuel order.
+   * Cancela un pedido (POST /fuel-orders/{id}/cancel).
    */
-  confirmDelivery(order: Order) {
-    const now = new Date().toISOString();
-
-    order.status = 'DELIVERED';
-    order.deliveredAt = now;
-    order.updatedAt = now;
-
-    this.store.updateOrder(order);
-  }
-
-  /**
-   * Closes a delivered fuel order.
-   */
-  closeOrder(order: Order) {
-    const now = new Date().toISOString();
-
-    order.status = 'CLOSED';
-    order.closedAt = now;
-    order.updatedAt = now;
-
-    this.store.updateOrder(order);
+  cancelOrder(order: Order) {
+    if (this.store.loading()) {
+      return;
+    }
+    this.store.cancelOrder(order.id);
   }
 
   /**

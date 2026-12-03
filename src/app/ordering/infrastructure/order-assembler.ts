@@ -1,63 +1,38 @@
-import { BaseAssembler } from '../../shared/infrastructure/base-assembler';
 import { Order } from '../domain/model/order.entity';
-import { OrderResource, OrdersResponse } from './orders-response';
+import { OrderResource } from './orders-response';
 
 /**
  * OrderAssembler
  *
- * Translates between the Order domain entity and the API resource format.
- * Used by the orders infrastructure layer to map API responses into
- * domain objects and vice versa before sending requests to the backend.
+ * Traduce entre el recurso real del backend (FuelOrderResource, con ids
+ * numéricos y companyId/fuelProductId/requestedQuantity/totalPrice) y la
+ * entidad de dominio Order de la pantalla (ids string, clientId/productId/
+ * quantity/totalAmount). unit, createdAt, updatedAt, dispatchedAt,
+ * deliveredAt y closedAt no existen en el backend: quedan vacíos o null.
  */
-
-export class OrderAssembler implements BaseAssembler<Order, OrderResource, OrdersResponse> {
+export class OrderAssembler {
 
   toEntityFromResource(resource: OrderResource): Order {
     return new Order({
-      id: resource.id,
-      requestId: resource.requestId,
-      clientId: resource.clientId,
-      providerId: resource.providerId,
-      productId: resource.productId,
-      quantity: resource.quantity,
-      unit: resource.unit,
-      totalAmount: resource.totalAmount,
+      id: String(resource.id),
+      requestId: resource.requestId != null ? String(resource.requestId) : '',
+      clientId: String(resource.companyId),
+      providerId: String(resource.providerId),
+      productId: String(resource.fuelProductId),
+      quantity: resource.requestedQuantity,
+      unit: '',
+      totalAmount: resource.totalPrice,
       deliveryAddress: resource.deliveryAddress,
       status: resource.status,
-      dispatchedAt: resource.dispatchedAt,
-      deliveredAt: resource.deliveredAt,
-      closedAt: resource.closedAt,
-      createdAt: resource.createdAt,
-      updatedAt: resource.updatedAt,
+      dispatchedAt: null,
+      deliveredAt: null,
+      closedAt: null,
+      createdAt: '',
+      updatedAt: '',
     });
   }
 
-  toResourceFromEntity(entity: Order): OrderResource {
-    const resource: any = {
-      requestId: entity.requestId,
-      clientId: entity.clientId,
-      providerId: entity.providerId,
-      productId: entity.productId,
-      quantity: entity.quantity,
-      unit: entity.unit,
-      totalAmount: entity.totalAmount,
-      deliveryAddress: entity.deliveryAddress,
-      status: entity.status,
-      dispatchedAt: entity.dispatchedAt,
-      deliveredAt: entity.deliveredAt,
-      closedAt: entity.closedAt,
-      createdAt: entity.createdAt,
-      updatedAt: entity.updatedAt,
-    };
-    // Solo incluir id cuando existe (PUT de actualización).
-    if (entity.id) {
-      resource.id = entity.id;
-    }
-    return resource as OrderResource;
+  toEntitiesFromResources(resources: OrderResource[]): Order[] {
+    return resources.map(resource => this.toEntityFromResource(resource));
   }
-
-  toEntitiesFromResponse(response: OrdersResponse): Order[] {
-    return response.orders.map(resource => this.toEntityFromResource(resource as OrderResource));
-  }
-
 }
