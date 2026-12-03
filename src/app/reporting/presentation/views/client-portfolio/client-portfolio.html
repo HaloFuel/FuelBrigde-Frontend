@@ -1,3 +1,4 @@
+
 <div class="portfolio-container">
   <header class="page-header">
     <div class="header-content">
@@ -80,6 +81,7 @@
         </mat-select>
       </mat-form-field>
     </mat-card-header>
+
     <mat-card-content>
       <div class="table-container">
         <table mat-table [dataSource]="store.clientList()">
@@ -132,10 +134,14 @@
           <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
 
           <tr class="mat-row" *matNoDataRow>
-            <td class="mat-cell" colspan="6" style="text-align: center; padding: 2rem;">
-              {{ 'client-portfolio.empty' | translate }}
+            <td class="mat-cell" colspan="6">
+              <div class="empty-state">
+                <mat-icon aria-hidden="true">groups</mat-icon>
+                <span>{{ 'client-portfolio.empty' | translate }}</span>
+              </div>
             </td>
           </tr>
+
         </table>
       </div>
     </mat-card-content>
@@ -146,6 +152,7 @@
     <mat-card-header>
       <mat-card-title>{{ 'client-portfolio.volume-distribution' | translate }}</mat-card-title>
     </mat-card-header>
+
     <mat-card-content>
       <div class="sector-bars">
         @for (sector of store.sectorDistribution(); track sector.id) {
@@ -157,15 +164,18 @@
                 <span class="sector-percentage">{{ sector.volumePercentage }}%</span>
               </div>
             </div>
+
             <div class="sector-bar">
               <div class="sector-fill" [style.width.%]="sector.volumePercentage"></div>
             </div>
           </div>
         }
+
         @if (store.sectorDistribution().length === 0 && !store.isLoading()) {
-          <p style="text-align:center; color: #7f8c8d; padding: 16px;">
-            {{ 'client-portfolio.empty' | translate }}
-          </p>
+          <div class="empty-state">
+            <mat-icon aria-hidden="true">bar_chart</mat-icon>
+            <span>{{ 'client-portfolio.empty' | translate }}</span>
+          </div>
         }
       </div>
     </mat-card-content>
