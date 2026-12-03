@@ -2,7 +2,6 @@ export const environment = {
   production: true,
 
   // Base API URL: URL pública del API Gateway en Azure Container Apps.
-  // PENDIENTE: reemplazar por la URL real del gateway cuando termine el despliegue en Azure.
   serverBasePath: 'https://ca-fuelbridge-gateway-dev.redbeach-0077ee2f.eastus2.azurecontainerapps.io/api/v1',
   // IAM (Identity and Access Management)
   iamSignInEndpointPath: '/authentication/sign-in',
@@ -23,9 +22,8 @@ export const environment = {
   fulfillmentVehiclesEndpointPath: '/vehicles',
   fulfillmentDriversEndpointPath: '/drivers',
   fulfillmentDeliveriesEndpointPath: '/deliveries',
-  // Payment (Transacciones y Pagos)
-  paymentTransactionsEndpointPath: '/payment/transactions',
-  paymentPaymentsEndpointPath: '/payment/payments',
+  // Payment (Pagos): el servicio de Payment expone /api/v1/payments
+  paymentPaymentsEndpointPath: '/payments',
   // Notification (Notificaciones)
   notificationEndpointPath: '/notifications',
   // Reporting (Analytics)

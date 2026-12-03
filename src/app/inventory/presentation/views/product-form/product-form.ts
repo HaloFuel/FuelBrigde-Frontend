@@ -1,4 +1,5 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -13,6 +14,8 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslatePipe } from '@ngx-translate/core';
 import { InventoryStore } from '../../../application/inventory.store';
 import { IamStore } from '../../../../iam/application/iam.store';
+import { AuthenticatedUser } from '../../../../iam/domain/model/session.entity';
+import { providerIdForSession } from '../../../domain/inventory-access';
 import {
   CreateProductPayload,
   UpdateProductPayload
@@ -27,6 +30,7 @@ import {
 @Component({
   selector: 'app-product-form',
   standalone: true,
+  providers: [InventoryStore],
   imports: [
     CommonModule,
     ReactiveFormsModule,
@@ -43,16 +47,24 @@ import {
   templateUrl: './product-form.html',
   styleUrl: './product-form.css',
 })
-export class ProductForm implements OnInit {
+export class ProductForm {
   protected readonly store = inject(InventoryStore);
   private readonly iam = inject(IamStore);
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
-  protected productForm!: FormGroup;
-  protected isEditMode = false;
-  protected productId: string | null = null;
+  private readonly routeParams = toSignal(this.route.paramMap, { initialValue: this.route.snapshot.paramMap });
+  private readonly loadedSession = signal<AuthenticatedUser | null>(null);
+  private readonly loadedProductId = signal<string | null>(null);
+  private readonly formReady = signal(false);
+  protected readonly providerId = computed(() => providerIdForSession(this.iam.session()));
+  protected readonly productId = computed(() => this.routeParams().get('id'));
+  protected readonly isEditMode = computed(() => this.productId() !== null);
+  protected readonly currentSession = computed(() => this.loadedSession() === this.iam.session());
+  protected readonly canShowForm = computed(() => this.currentSession() && !!this.providerId() &&
+    this.loadedProductId() === this.productId() && this.formReady());
+  protected productForm: FormGroup = this.initForm();
 
   protected readonly fuelTypes = [
     { value: 'DIESEL', label: 'fuel-type.diesel' },
@@ -66,19 +78,30 @@ export class ProductForm implements OnInit {
     { value: 'GALLONS', label: 'unit.gallons' },
   ];
 
-  ngOnInit(): void {
-    this.productId = this.route.snapshot.paramMap.get('id');
-    this.isEditMode = !!this.productId;
-
-    this.initForm();
-
-    if (this.isEditMode && this.productId) {
-      this.loadProduct(this.productId);
-    }
+  constructor() {
+    effect(() => {
+      const session = this.iam.session();
+      const productId = this.productId();
+      untracked(() => {
+        this.store.reset();
+        this.loadedSession.set(session);
+        this.loadedProductId.set(productId);
+        this.formReady.set(false);
+        this.productForm = this.initForm();
+        const providerId = this.providerId();
+        if (!providerId) {
+          this.store.rejectAccess('inventory-access.invalid-provider');
+        } else if (productId) {
+          this.loadProduct(productId, providerId);
+        } else {
+          this.formReady.set(true);
+        }
+      });
+    });
   }
 
-  private initForm(): void {
-    this.productForm = this.fb.group({
+  private initForm(): FormGroup {
+    return this.fb.group({
       name: ['', [Validators.required, Validators.minLength(3)]],
       type: ['', Validators.required],
       description: ['', [Validators.required, Validators.minLength(10)]],
@@ -90,34 +113,30 @@ export class ProductForm implements OnInit {
     });
   }
 
-  private loadProduct(productId: string): void {
-    this.store.loadProductById(productId);
-
-    // Esperar a que el producto se cargue y poblar el formulario
-    setTimeout(() => {
-      const product = this.store.selectedProduct();
-      if (product) {
-        this.productForm.patchValue({
-          name: product.name,
-          type: product.type,
-          description: product.description,
-          pricePerLiter: product.pricePerLiter,
-          unit: product.unit,
-          availableStock: product.availableStock,
-          capacity: product.capacity,
-          isActive: product.isActive,
-        });
-      }
-    }, 500);
+  private loadProduct(productId: string, providerId: string): void {
+    this.store.loadProductById(productId, (product) => {
+      this.productForm.patchValue({
+        name: product.name,
+        type: product.type,
+        description: product.description,
+        pricePerLiter: product.pricePerLiter,
+        unit: product.unit,
+        availableStock: product.availableStock,
+        capacity: product.capacity,
+        isActive: product.isActive,
+      });
+      this.formReady.set(true);
+    }, providerId);
   }
 
   protected onSubmit(): void {
+    if (!this.canShowForm() || this.store.isLoading()) return;
     if (this.productForm.invalid) {
       this.productForm.markAllAsTouched();
       return;
     }
 
-    if (this.isEditMode && this.productId) {
+    if (this.isEditMode() && this.productId()) {
       this.updateProduct();
     } else {
       this.createProduct();
@@ -125,6 +144,8 @@ export class ProductForm implements OnInit {
   }
 
   private createProduct(): void {
+    const providerId = this.providerId();
+    if (!providerId) return;
     // getRawValue() porque type/unit se deshabilitan en modo edición; en
     // creación no hace falta, pero usarlo siempre evita el mismo problema.
     const raw = this.productForm.getRawValue();
@@ -136,7 +157,7 @@ export class ProductForm implements OnInit {
       unit: raw.unit,
       availableStock: raw.availableStock,
       capacity: raw.capacity,
-      providerId: this.iam.providerId() ?? '',
+      providerId,
     };
 
     this.store.createProduct(payload, () => {
@@ -145,7 +166,8 @@ export class ProductForm implements OnInit {
   }
 
   private updateProduct(): void {
-    if (!this.productId) return;
+    const productId = this.productId();
+    if (!productId) return;
 
     // El backend edita con PUT (reemplaza el producto completo): hace falta
     // enviar todos los campos, incluidos type/unit aunque estén deshabilitados.
@@ -161,13 +183,13 @@ export class ProductForm implements OnInit {
       isActive: raw.isActive,
     };
 
-    this.store.updateProduct(this.productId, payload, () => {
+    this.store.updateProduct(productId, payload, () => {
       this.router.navigate(['../../product-inventory'], { relativeTo: this.route });
     });
   }
 
   protected onCancel(): void {
-    const path = this.isEditMode ? '../../product-inventory' : '../product-inventory';
+    const path = this.isEditMode() ? '../../product-inventory' : '../product-inventory';
     this.router.navigate([path], { relativeTo: this.route });
   }
 

@@ -1,5 +1,7 @@
-import { Injectable, signal, computed, inject } from '@angular/core';
-import { of, retry, throwError } from 'rxjs';
+import { DestroyRef, Injectable, signal, computed, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, EMPTY, filter, Observable, of, retry, Subject, takeUntil, throwError } from 'rxjs';
+import { IamStore } from '../../iam/application/iam.store';
 import { InventoryApi } from '../infrastructure/inventory-api';
 import { InventoryHttpError } from '../infrastructure/inventory-error-handling';
 import {
@@ -19,6 +21,9 @@ import { InventoryItem } from '../domain/model/inventory-item.entity';
 @Injectable({ providedIn: 'root' })
 export class InventoryStore {
   private readonly api = inject(InventoryApi);
+  private readonly iam = inject(IamStore);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly invalidated = new Subject<void>();
 
   // ── State ────────────────────────────────────────────────────────────────
   private readonly _productList = signal<FuelProduct[]>([]);
@@ -60,7 +65,7 @@ export class InventoryStore {
     this._productLoadErrorStatus.set(null);
     this.api
       .getAllProducts()
-      .pipe(retry(this.retryConfig))
+      .pipe(this.inCurrentSession, retry(this.retryConfig), takeUntil(this.invalidated), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (products: FuelProduct[]) => {
           this._productList.set(products);
@@ -75,13 +80,19 @@ export class InventoryStore {
   }
 
   loadProductsByProvider(providerId: string): void {
+    this._productList.set([]);
     this._isLoading.set(true);
     this._error.set(null);
     this.api
       .getProductsByProvider(providerId)
-      .pipe(retry(this.retryConfig))
+      .pipe(this.inCurrentSession, retry(this.retryConfig), takeUntil(this.invalidated), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (products: FuelProduct[]) => {
+          if (products.some((product) => product.providerId !== providerId)) {
+            this._error.set('inventory-access.foreign-products');
+            this._isLoading.set(false);
+            return;
+          }
           this._productList.set(products);
           this._isLoading.set(false);
         },
@@ -92,16 +103,28 @@ export class InventoryStore {
       });
   }
 
-  loadProductById(productId: string): void {
+  loadProductById(
+    productId: string,
+    onSuccess?: (product: FuelProduct) => void,
+    expectedProviderId?: string,
+  ): void {
+    this._selectedProduct.set(null);
     this._isLoading.set(true);
     this._error.set(null);
     this.api
       .getProductById(productId)
-      .pipe(retry(this.retryConfig))
+      .pipe(this.inCurrentSession, retry(this.retryConfig), takeUntil(this.invalidated), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (product: FuelProduct) => {
+          if (product.id !== productId ||
+              (expectedProviderId !== undefined && product.providerId !== expectedProviderId)) {
+            this._error.set('inventory-access.product-unavailable');
+            this._isLoading.set(false);
+            return;
+          }
           this._selectedProduct.set(product);
           this._isLoading.set(false);
+          onSuccess?.(product);
         },
         error: (err: any) => {
           this._error.set(this.formatError(err, `Failed to load product ${productId}`));
@@ -118,7 +141,7 @@ export class InventoryStore {
     this._error.set(null);
     this.api
       .createProduct(payload)
-      .pipe(retry(this.retryConfig))
+      .pipe(this.inCurrentSession, retry(this.retryConfig), takeUntil(this.invalidated), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (product: FuelProduct) => {
           this._productList.update((list) => [...list, product]);
@@ -142,7 +165,7 @@ export class InventoryStore {
     this._error.set(null);
     this.api
       .updateProduct(productId, payload)
-      .pipe(retry(this.retryConfig))
+      .pipe(this.inCurrentSession, retry(this.retryConfig), takeUntil(this.invalidated), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (product: FuelProduct) => {
           this._productList.update((list) =>
@@ -164,7 +187,7 @@ export class InventoryStore {
     this._error.set(null);
     this.api
       .deleteProduct(productId)
-      .pipe(retry(this.retryConfig))
+      .pipe(this.inCurrentSession, retry(this.retryConfig), takeUntil(this.invalidated), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
           this._productList.update((list) => list.filter((p) => p.id !== productId));
@@ -185,7 +208,7 @@ export class InventoryStore {
     this._error.set(null);
     this.api
       .getInventoryByProvider(providerId)
-      .pipe(retry(this.retryConfig))
+      .pipe(this.inCurrentSession, retry(this.retryConfig), takeUntil(this.invalidated), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (inventory: InventoryItem[]) => {
           this._inventoryList.set(inventory);
@@ -207,7 +230,7 @@ export class InventoryStore {
     this._error.set(null);
     this.api
       .updateStock(productId, newStock)
-      .pipe(retry(this.retryConfig))
+      .pipe(this.inCurrentSession, retry(this.retryConfig), takeUntil(this.invalidated), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (item: InventoryItem) => {
           this._inventoryList.update((list) =>
@@ -227,6 +250,32 @@ export class InventoryStore {
     this._error.set(null);
     this._successMsg.set(null);
   }
+
+  /** Cancels in-flight work before invalidating lists and selected products. */
+  reset(): void {
+    this.invalidated.next();
+    this._productList.set([]);
+    this._selectedProduct.set(null);
+    this._inventoryList.set([]);
+    this._isLoading.set(false);
+    this._error.set(null);
+    this._productLoadErrorStatus.set(null);
+    this._successMsg.set(null);
+  }
+
+  rejectAccess(message: string): void {
+    this.reset();
+    this._error.set(message);
+  }
+
+  // Also discard responses in the interval before a component's session effect runs.
+  private readonly inCurrentSession = <T>(source: Observable<T>): Observable<T> => {
+    const session = this.iam.session();
+    return source.pipe(
+      filter(() => this.iam.session() === session),
+      catchError((error) => this.iam.session() === session ? throwError(() => error) : EMPTY),
+    );
+  };
 
   private readonly retryConfig = {
     count: 2,
