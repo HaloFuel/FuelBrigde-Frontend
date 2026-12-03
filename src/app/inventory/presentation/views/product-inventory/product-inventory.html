@@ -96,9 +96,12 @@
 
       <!-- Row shown when there is no data -->
       <tr class="mat-row" *matNoDataRow>
-        <td class="mat-cell" colspan="6" style="text-align: center; padding: 2rem;">
-          {{ 'product-inventory.empty' | translate }}
-        </td>
+        <td class="mat-cell" colspan="6">
+  <div class="empty-state">
+    <mat-icon aria-hidden="true">inventory_2</mat-icon>
+    <span>{{ 'product-inventory.empty' | translate }}</span>
+  </div>
+</td>
       </tr>
     </table>
   </div>

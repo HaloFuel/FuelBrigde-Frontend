@@ -90,3 +90,111 @@ mat-form-field {
     grid-template-columns: 1fr;
   }
 }
+
+
+
+
+/* Product form visual improvements */
+.product-form-container {
+  width: 100%;
+  min-width: 0;
+  max-width: 850px;
+  padding: 8px;
+  gap: 24px;
+}
+
+.page-header {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.header-content h1 {
+  font-size: 28px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.header-content p {
+  font-size: 14px;
+  color: #64748b;
+}
+
+.form-card {
+  min-width: 0;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05) !important;
+}
+
+.form-card mat-card-content {
+  padding: 24px;
+}
+
+form {
+  gap: 12px;
+}
+
+mat-form-field {
+  min-width: 0;
+}
+
+.form-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.form-actions {
+  flex-wrap: wrap;
+  align-items: center;
+  border-top: 1px solid #e2e8f0;
+  padding-top: 20px;
+}
+
+.form-actions button {
+  min-height: 44px;
+  min-width: 120px;
+}
+
+.form-actions button:not(:disabled):hover {
+  background-color: #eff6ff;
+}
+
+button:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 3px;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+@media (max-width: 768px) {
+  .product-form-container {
+    padding: 0;
+    gap: 16px;
+  }
+
+  .header-content h1 {
+    font-size: 24px;
+  }
+
+  .form-card mat-card-content {
+    padding: 16px;
+  }
+
+  .form-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .form-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .form-actions button {
+    width: 100%;
+  }
+}
