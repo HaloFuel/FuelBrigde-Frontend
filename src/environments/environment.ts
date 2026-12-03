@@ -3,7 +3,7 @@ export const environment = {
 
   // Base API URL: URL pública del API Gateway en Azure Container Apps.
   // PENDIENTE: reemplazar por la URL real del gateway cuando termine el despliegue en Azure.
-  serverBasePath: 'https://REEMPLAZAR-CON-URL-DEL-GATEWAY-EN-AZURE/api/v1',
+  serverBasePath: 'https://ca-fuelbridge-gateway-dev.redbeach-0077ee2f.eastus2.azurecontainerapps.io/api/v1',
   // IAM (Identity and Access Management)
   iamSignInEndpointPath: '/authentication/sign-in',
   iamSignUpEndpointPath: '/authentication/sign-up',
