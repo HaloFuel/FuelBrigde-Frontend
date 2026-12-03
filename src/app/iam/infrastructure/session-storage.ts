@@ -7,6 +7,8 @@ interface StoredSession {
   username: string;
   token: string;
   roles: Role[];
+  companyId: string | null;
+  providerId: string | null;
 }
 
 /**
@@ -23,6 +25,8 @@ export class SessionStorage {
       username: user.username,
       token: user.token,
       roles: user.roles,
+      companyId: user.companyId,
+      providerId: user.providerId,
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
   }
@@ -34,6 +38,12 @@ export class SessionStorage {
     }
     try {
       const parsed = JSON.parse(raw) as StoredSession;
+      // Una sesión guardada por la versión anterior no trae la empresa del usuario:
+      // se descarta para que vuelva a iniciar sesión y se obtengan sus datos reales.
+      if (parsed.companyId === undefined || parsed.providerId === undefined) {
+        localStorage.removeItem(STORAGE_KEY);
+        return null;
+      }
       return new AuthenticatedUser(parsed);
     } catch {
       localStorage.removeItem(STORAGE_KEY);

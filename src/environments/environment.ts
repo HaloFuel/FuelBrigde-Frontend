@@ -1,12 +1,15 @@
 export const environment = {
   production: true,
 
-  // Base API URL
-  serverBasePath: 'https://fuelbrigde-backend-production.up.railway.app/api/v1',
+  // Base API URL: URL pública del API Gateway en Azure Container Apps.
+  // PENDIENTE: reemplazar por la URL real del gateway cuando termine el despliegue en Azure.
+  serverBasePath: 'https://REEMPLAZAR-CON-URL-DEL-GATEWAY-EN-AZURE/api/v1',
   // IAM (Identity and Access Management)
   iamSignInEndpointPath: '/authentication/sign-in',
   iamSignUpEndpointPath: '/authentication/sign-up',
-  iamRecoverPasswordEndpointPath: '/auth/recover-password',
+  iamSignOutEndpointPath: '/authentication/sign-out',
+  iamRecoverPasswordEndpointPath: '/authentication/forgot-password',
+  iamUsersEndpointPath: '/users',
   // Inventory (Productos e Inventario)
   inventoryEndpointPath: '/inventory',
   inventoryProductsEndpointPath: '/inventory',

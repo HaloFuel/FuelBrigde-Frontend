@@ -24,6 +24,10 @@ export class IamStore {
   readonly isLoading = this._isLoading.asReadonly();
   readonly error = this._error.asReadonly();
   readonly isAuthenticated = computed(() => this._session() !== null);
+  /** Empresa proveedora del usuario conectado (null si no tiene). */
+  readonly providerId = computed(() => this._session()?.providerId ?? null);
+  /** Empresa compradora del usuario conectado (null si no tiene). */
+  readonly companyId = computed(() => this._session()?.companyId ?? null);
 
   signIn(username: string, password: string, onSuccess?: () => void): void {
     this._isLoading.set(true);
@@ -65,9 +69,20 @@ export class IamStore {
     });
   }
 
+  /**
+   * Revoca el token en el backend y luego borra la sesión local. La sesión local se
+   * borra aunque la revocación falle (por ejemplo, si el servidor no responde).
+   */
   signOut(): void {
-    SessionStorage.clear();
-    this._session.set(null);
+    const clearLocalSession = () => {
+      SessionStorage.clear();
+      this._session.set(null);
+    };
+    if (!this._session()) {
+      clearLocalSession();
+      return;
+    }
+    this.api.signOut().subscribe({ next: clearLocalSession, error: clearLocalSession });
   }
 
   clearError(): void {
