@@ -26,13 +26,17 @@ const providerCompaniesUrl = `${environment.serverBasePath}${environment.iamProv
  * Prefiere siempre el mensaje real del backend (ApplicationError: code, message,
  * details) sobre uno genérico, para que el usuario vea por ejemplo "Username
  * already exists" o "RUC 20609876543 is already registered" en vez de un texto
- * inventado. Las únicas excepciones son 401 (más claro en español para el login)
- * y falta de conexión, donde el backend no llega a responder un cuerpo.
+ * inventado. La única excepción pensada para 401 es el propio sign-in
+ * (isSignIn=true): ahí sí conviene el texto fijo en español, porque un 401 de
+ * /authentication/sign-in siempre significa credenciales inválidas. En
+ * cualquier otro endpoint (incluidos los públicos como /buyer-companies o
+ * /provider-companies) un 401 es un problema real del backend o de la sesión,
+ * no "contraseña incorrecta", así que ese texto nunca debe mostrarse ahí.
  */
-function toFriendlyError(operation: string) {
+function toFriendlyError(operation: string, isSignIn = false) {
   return (error: HttpErrorResponse): Observable<never> => {
     let message = operation;
-    if (error.status === 401) {
+    if (isSignIn && error.status === 401) {
       message = 'Usuario o contraseña incorrectos';
     } else if (error.status === 0) {
       message = 'No se pudo contactar al servidor';
@@ -40,6 +44,8 @@ function toFriendlyError(operation: string) {
       message = error.error.details;
     } else if (error.error?.message) {
       message = error.error.message;
+    } else if (error.status === 401) {
+      message = 'No autorizado para completar esta operación';
     } else if (error.status === 409) {
       message = 'Ese nombre de usuario ya está registrado';
     }
@@ -79,7 +85,7 @@ export class IamApi extends BaseApi {
           })
           .pipe(map((user) => this.assembler.toAuthenticatedUserFromResources(signIn, user))),
       ),
-      catchError(toFriendlyError('Sign-in failed')),
+      catchError(toFriendlyError('Sign-in failed', true)),
     );
   }
 

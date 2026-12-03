@@ -1,1 +1,11 @@
 /* You can add global styles to this file, and also import other style files */
+
+/* Sin este reset, cualquier elemento con width: 100% y padding o border
+   propios (p. ej. los grupos de mat-button-toggle, que traen su propio
+   border) se desborda del contenedor padre, porque el box-sizing por
+   defecto del navegador es content-box. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}

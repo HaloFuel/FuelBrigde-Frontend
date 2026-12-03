@@ -11,6 +11,7 @@
   width: 100%;
   max-width: 420px;
   border-radius: 8px;
+  overflow: hidden;
 }
 
 .brand {
@@ -49,6 +50,7 @@
 
 .mode-toggle mat-button-toggle {
   flex: 1;
+  min-width: 0;
   text-align: center;
 }
 
@@ -69,6 +71,10 @@
 .role-toggle mat-button-toggle,
 .company-mode-toggle mat-button-toggle {
   flex: 1;
+  /* Sin esto, el ancho mínimo por defecto de un item flex (auto, es decir
+     el ancho de su contenido sin recortar) puede superar el espacio
+     disponible en pantallas chicas y desbordar la tarjeta. */
+  min-width: 0;
   text-align: center;
 }
 
@@ -99,6 +105,7 @@
 .company-form {
   display: flex;
   flex-direction: column;
+  width: 100%;
   gap: 16px;
   margin-bottom: 16px;
   padding-top: 4px;
@@ -107,6 +114,7 @@
 
 .company-form mat-form-field {
   width: 100%;
+  max-width: 100%;
 }
 
 .field-hint {
@@ -123,6 +131,7 @@ form {
 
 mat-form-field {
   width: 100%;
+  max-width: 100%;
 }
 
 .error-container {

@@ -53,6 +53,15 @@ export class Login {
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder);
 
+  constructor() {
+    // IamStore es un singleton (providedIn: 'root') que vive durante toda la
+    // sesión de la SPA: si un intento anterior falló y el usuario navegó a
+    // otra pantalla sin recargar la página, el error quedaba en el store y
+    // esta vista lo mostraba de nuevo sin que hubiera un submit real aquí.
+    this.store.clearError();
+    this.store.clearCompanyError();
+  }
+
   readonly mode = signal<Mode>('login');
   readonly selectedRole = signal<Role>('ROLE_BUYER');
   readonly companyMode = signal<CompanyMode>('existing');
