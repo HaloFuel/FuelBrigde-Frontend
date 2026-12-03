@@ -7,13 +7,14 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatTableModule } from '@angular/material/table';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { forkJoin, Subject, takeUntil } from 'rxjs';
+import { of, Subject, takeUntil } from 'rxjs';
 import { Chart, registerables } from 'chart.js';
 
 import { DashboardStore } from '../../../application/dashboard.store';
 import { DashboardApiService } from '../../../infrastructure/dashboard-api.service';
 import { OrderingStore } from '../../../../ordering/application/ordering.store';
 import { Order } from '../../../../ordering/domain/model/order.entity';
+import { IamStore } from '../../../../iam/application/iam.store';
 
 Chart.register(...registerables);
 
@@ -177,6 +178,7 @@ export class Dashboard implements OnInit {
   private readonly store = inject(DashboardStore);
   private readonly api = inject(DashboardApiService);
   private readonly orderingStore = inject(OrderingStore);
+  private readonly iam = inject(IamStore);
   private readonly router = inject(Router);
 
   // From existing DashboardStore
@@ -194,15 +196,19 @@ export class Dashboard implements OnInit {
   }
 
   private loadDashboardData(): void {
-    forkJoin({
-      inventory: this.api.getInventory(),
-      orders: this.api.getOrders()
-    }).subscribe(({ inventory, orders }) => {
-      const totalFuel = inventory.reduce((sum: number, item: any) => sum + Number(item.pricePerLiter || 0), 0);
-      const pending = orders.filter((o: any) => o.status === 'CREATED').length;
+    const providerId = this.iam.providerId();
+    const companyId = this.iam.companyId();
+
+    const orders$ = providerId
+      ? this.api.getOrdersByProvider(providerId)
+      : companyId
+        ? this.api.getOrdersByCompany(companyId)
+        : of([]);
+
+    orders$.subscribe((orders) => {
+      const pending = orders.filter((o: any) => o.status === 'PENDING').length;
       this.store.totalFuel.set(
-        // Calculate total liters from all orders
-        orders.reduce((sum: number, o: any) => sum + Number(o.quantity || 0), 0)
+        orders.reduce((sum: number, o: any) => sum + Number(o.requestedQuantity || 0), 0)
       );
       this.store.pendingOrders.set(pending);
     });

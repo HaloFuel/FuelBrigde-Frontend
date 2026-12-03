@@ -8,6 +8,7 @@ export const environment = {
   iamSignOutEndpointPath: '/authentication/sign-out',
   iamRecoverPasswordEndpointPath: '/authentication/forgot-password',
   iamUsersEndpointPath: '/users',
+  iamBuyerCompaniesEndpointPath: '/buyer-companies',
   // Inventory (Productos e Inventario)
   inventoryEndpointPath: '/fuel-products',
   inventoryProductsEndpointPath: '/inventory',
@@ -24,11 +25,6 @@ export const environment = {
   paymentPaymentsEndpointPath: '/payment/payments',
   // Notification (Notificaciones)
   notificationEndpointPath: '/notifications',
-  // Reporting (Reportes y Analytics)
-  reportingReportsEndpointPath: '/reporting/reports',
-  reportingKpisEndpointPath: '/reporting/kpis',
-  reportingSalesEndpointPath: '/reporting/sales',
-  reportingConsumptionEndpointPath: '/reporting/consumption',
-  reportingMonthlyRevenueEndpointPath: '/monthly-revenue',  // ← agregar esto
-
+  // Reporting (Analytics)
+  reportingAnalyticsEndpointPath: '/analytics',
 };

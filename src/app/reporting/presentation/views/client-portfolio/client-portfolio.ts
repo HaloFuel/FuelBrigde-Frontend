@@ -11,6 +11,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { RouterModule } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ReportingStore } from '../../../application/reporting.store';
+import { IamStore } from '../../../../iam/application/iam.store';
 
 /**
  * @summary Vista de portafolio completo de clientes.
@@ -39,9 +40,7 @@ import { ReportingStore } from '../../../application/reporting.store';
 })
 export class ClientPortfolio implements OnInit {
   protected readonly store = inject(ReportingStore);
-
-  private readonly TEMP_PROVIDER_ID = '1';
-  private readonly CURRENT_PERIOD = 'Q3_2024';
+  private readonly iam = inject(IamStore);
 
   protected selectedSector = 'all';
 
@@ -68,8 +67,9 @@ export class ClientPortfolio implements OnInit {
   }
 
   protected loadPortfolioData(): void {
-    this.store.loadClientPortfolio(this.TEMP_PROVIDER_ID);
-    this.store.loadFulfillmentMetrics(this.TEMP_PROVIDER_ID, this.CURRENT_PERIOD);
+    const providerId = this.iam.providerId() ?? '';
+    this.store.loadClientPortfolio(providerId);
+    this.store.loadProviderAnalytics(providerId);
   }
 
   protected onSectorChange(): void {

@@ -1,53 +1,42 @@
-import { SalesMetrics } from '../domain/model/sales-metrics.entity';
 import { FulfillmentMetrics } from '../domain/model/fulfillment-metrics.entity';
-import { SectorDistribution } from '../domain/model/sector-distribution.entity';
-import {
-  SalesMetricsResource,
-  FulfillmentMetricsResource,
-  SectorDistributionResource,
-} from './metrics-response';
+import { DeliveryResource } from './metrics-response';
 
 /**
- * @summary Assembler para transformar métricas entre capas.
- * @remarks Convierte recursos de métricas a entidades de dominio.
+ * @summary Assembler para calcular métricas de cumplimiento logístico.
+ * @remarks El backend no expone un endpoint de métricas: se calculan desde
+ * las entregas reales de un proveedor (DeliveryResource), contando por
+ * status y comparando scheduledDate con deliveredAt.
  * @author FuelBridge Platform
  */
 export class MetricsAssembler {
-  toSalesMetricsEntity(resource: SalesMetricsResource): SalesMetrics {
-    return new SalesMetrics({
-      id: resource.id,
-      providerId: resource.providerId,
-      totalRevenue: resource.totalRevenue,
-      revenueGrowthRate: resource.revenueGrowthRate,
-      totalClients: resource.totalClients,
-      activeOrders: resource.activeOrders,
-      period: resource.period,
-      createdAt: resource.createdAt,
-    });
-  }
+  toFulfillmentMetrics(providerId: string, deliveries: DeliveryResource[]): FulfillmentMetrics {
+    const totalDeliveries = deliveries.length;
+    const delivered = deliveries.filter((d) => d.status === 'DELIVERED');
 
-  toFulfillmentMetricsEntity(resource: FulfillmentMetricsResource): FulfillmentMetrics {
+    const onTimeDeliveries = delivered.filter(
+      (d) => d.deliveredAt !== null && d.deliveredAt.slice(0, 10) <= d.scheduledDate.slice(0, 10),
+    ).length;
+
+    const avgFulfillmentRate = totalDeliveries > 0 ? (delivered.length / totalDeliveries) * 100 : 0;
+
+    const leadTimes = delivered
+      .filter((d) => d.dispatchedAt !== null && d.deliveredAt !== null)
+      .map(
+        (d) =>
+          (new Date(d.deliveredAt as string).getTime() - new Date(d.dispatchedAt as string).getTime()) /
+          (1000 * 60 * 60 * 24),
+      );
+    const avgLeadTime = leadTimes.length > 0 ? leadTimes.reduce((sum, t) => sum + t, 0) / leadTimes.length : 0;
+
     return new FulfillmentMetrics({
-      id: resource.id,
-      providerId: resource.providerId,
-      avgFulfillmentRate: resource.avgFulfillmentRate,
-      avgLeadTime: resource.avgLeadTime,
-      totalDeliveries: resource.totalDeliveries,
-      onTimeDeliveries: resource.onTimeDeliveries,
-      period: resource.period,
-      createdAt: resource.createdAt,
+      id: `fulfillment-${providerId}`,
+      providerId,
+      avgFulfillmentRate: Math.round(avgFulfillmentRate * 10) / 10,
+      avgLeadTime: Math.round(avgLeadTime * 10) / 10,
+      totalDeliveries,
+      onTimeDeliveries,
+      period: 'LIVE',
+      createdAt: new Date().toISOString(),
     });
-  }
-
-  toSectorDistributionEntities(resources: SectorDistributionResource[]): SectorDistribution[] {
-    return resources.map((resource) => new SectorDistribution({
-      id: resource.id,
-      providerId: resource.providerId,
-      sector: resource.sector,
-      volumePercentage: resource.volumePercentage,
-      totalVolume: resource.totalVolume,
-      period: resource.period,
-      createdAt: resource.createdAt,
-    }));
   }
 }

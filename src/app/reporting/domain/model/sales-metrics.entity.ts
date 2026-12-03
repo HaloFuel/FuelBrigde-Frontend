@@ -1,32 +1,42 @@
 import { BaseEntity } from '../../../shared/domain/model/base-entity';
 
+export interface MonthlyRevenue {
+  month: string; // "YYYY-MM"
+  monthIndex: number;
+  amount: number;
+}
+
+/**
+ * @summary Entidad de dominio para analítica de ventas de un proveedor.
+ * @remarks Refleja ProviderAnalyticsResource del backend (fuelbridge-reporting-service):
+ * totalOrders, confirmedOrders (CONFIRMED o DELIVERED), cancelledOrders e
+ * ingresos de pagos COMPLETED agrupados por mes en monthlyRevenue.
+ * @author FuelBridge Platform
+ */
 export class SalesMetrics implements BaseEntity {
   id: string;
   providerId: string;
+  totalOrders: number;
+  confirmedOrders: number;
+  cancelledOrders: number;
   totalRevenue: number;
-  revenueGrowthRate: number; // Porcentaje de crecimiento
-  totalClients: number;
-  activeOrders: number;
-  period: string; // Q1_2024, Q2_2024, etc.
-  createdAt: string;
+  monthlyRevenue: MonthlyRevenue[];
 
   constructor(params: {
     id: string;
     providerId: string;
+    totalOrders: number;
+    confirmedOrders: number;
+    cancelledOrders: number;
     totalRevenue: number;
-    revenueGrowthRate: number;
-    totalClients: number;
-    activeOrders: number;
-    period: string;
-    createdAt: string;
+    monthlyRevenue: MonthlyRevenue[];
   }) {
     this.id = params.id;
     this.providerId = params.providerId;
+    this.totalOrders = params.totalOrders;
+    this.confirmedOrders = params.confirmedOrders;
+    this.cancelledOrders = params.cancelledOrders;
     this.totalRevenue = params.totalRevenue;
-    this.revenueGrowthRate = params.revenueGrowthRate;
-    this.totalClients = params.totalClients;
-    this.activeOrders = params.activeOrders;
-    this.period = params.period;
-    this.createdAt = params.createdAt;
+    this.monthlyRevenue = params.monthlyRevenue;
   }
 }
