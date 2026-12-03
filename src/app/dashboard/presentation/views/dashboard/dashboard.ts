@@ -1,5 +1,5 @@
 
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Component, OnInit, OnDestroy, ElementRef, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
@@ -89,21 +89,21 @@ Chart.register(...registerables);
     }
 
     .period-toggle {
-  --mdc-outlined-button-label-text-size: 13px;
-  max-width: 100%;
-  min-width: 280px;
-  flex-shrink: 0;
-}
+      --mdc-outlined-button-label-text-size: 13px;
+      max-width: 100%;
+      min-width: 280px;
+      flex-shrink: 0;
+    }
 
-.period-toggle mat-button-toggle {
-  flex: 1 1 0;
-  min-width: 0;
-}
+    .period-toggle mat-button-toggle {
+      flex: 1 1 0;
+      min-width: 0;
+    }
 
-.period-toggle ::ng-deep .mat-button-toggle-label-content {
-  padding: 0 10px;
-  white-space: nowrap;
-}
+    .period-toggle ::ng-deep .mat-button-toggle-label-content {
+      padding: 0 10px;
+      white-space: nowrap;
+    }
 
     .chart-area {
       cursor: pointer;
@@ -127,10 +127,10 @@ Chart.register(...registerables);
       }
 
       .period-toggle {
-  display: flex;
-  width: 100%;
-  min-width: 0;
-}
+        display: flex;
+        width: 100%;
+        min-width: 0;
+      }
 
       .chart-title {
         font-size: 16px;
@@ -147,11 +147,17 @@ export class TrendChartComponent implements OnInit, OnDestroy {
   chartCanvas!: ElementRef<HTMLCanvasElement>;
 
   selectedPeriod = 'weekly';
+
   private chart: Chart | null = null;
   private destroy$ = new Subject<void>();
   private router = inject(Router);
+  private readonly translate = inject(TranslateService);
 
-  private readonly datasets: Record<string, { labels: string[]; week1: number[]; week2: number[] }> = {
+  private readonly datasets: Record<string, {
+    labels: string[];
+    week1: number[];
+    week2: number[];
+  }> = {
     daily: {
       labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
       week1: [3200, 4100, 5800, 6200, 4900, 2100, 1800],
@@ -170,7 +176,19 @@ export class TrendChartComponent implements OnInit, OnDestroy {
   };
 
   ngOnInit(): void {
-    this.render('weekly');
+    this.render(this.selectedPeriod);
+
+    this.translate.onLangChange
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => {
+        this.render(this.selectedPeriod);
+      });
+
+    this.translate.onTranslationChange
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => {
+        this.render(this.selectedPeriod);
+      });
   }
 
   ngOnDestroy(): void {
@@ -180,6 +198,7 @@ export class TrendChartComponent implements OnInit, OnDestroy {
   }
 
   onPeriodChange(period: string): void {
+    this.selectedPeriod = period;
     this.render(period);
   }
 
@@ -194,7 +213,13 @@ export class TrendChartComponent implements OnInit, OnDestroy {
     this.chart = new Chart(this.chartCanvas.nativeElement, {
       type: 'bar',
       data: {
-        labels: data.labels,
+        labels: data.labels.map(label => {
+          const group = period === 'monthly' ? 'months' : 'days';
+          const key = `dashboard.${group}.${label}`;
+          const translated = this.translate.instant(key);
+
+          return translated === key ? label : translated;
+        }),
         datasets: [
           {
             data: data.week1,
@@ -219,7 +244,9 @@ export class TrendChartComponent implements OnInit, OnDestroy {
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
+        plugins: {
+          legend: { display: false }
+        },
         scales: {
           x: {
             grid: { display: false },
@@ -262,6 +289,7 @@ export class Dashboard implements OnInit {
   private readonly orderingStore = inject(OrderingStore);
   private readonly iam = inject(IamStore);
   private readonly router = inject(Router);
+  private readonly translate = inject(TranslateService);
 
   // From existing DashboardStore
   totalFuel = this.store.totalFuel;
@@ -299,9 +327,11 @@ export class Dashboard implements OnInit {
 
     orders$.subscribe((orders) => {
       const pending = orders.filter((o: any) => o.status === 'PENDING').length;
+
       this.store.totalFuel.set(
         orders.reduce((sum: number, o: any) => sum + Number(o.requestedQuantity || 0), 0)
       );
+
       this.store.pendingOrders.set(pending);
     });
   }
@@ -311,11 +341,18 @@ export class Dashboard implements OnInit {
   }
 
   formatEta(order: Order): string {
-    if (order.status === 'DELIVERED' || order.status === 'CLOSED') return 'Completed';
+    const locale = this.translate.getCurrentLang() === 'es'
+      ? 'es-PE'
+      : 'en-US';
+
+    if (order.status === 'DELIVERED' || order.status === 'CLOSED') {
+      return this.translate.instant('dashboard.completed');
+    }
 
     if (order.dispatchedAt) {
       const date = new Date(order.dispatchedAt);
-      return date.toLocaleDateString('en-US', {
+
+      return date.toLocaleDateString(locale, {
         month: 'short',
         day: 'numeric',
         hour: '2-digit',
@@ -324,8 +361,11 @@ export class Dashboard implements OnInit {
     }
 
     if (order.createdAt) {
-      const eta = new Date(new Date(order.createdAt).getTime() + 2 * 24 * 60 * 60 * 1000);
-      return eta.toLocaleDateString('en-US', {
+      const eta = new Date(
+        new Date(order.createdAt).getTime() + 2 * 24 * 60 * 60 * 1000
+      );
+
+      return eta.toLocaleDateString(locale, {
         month: 'short',
         day: 'numeric',
         hour: '2-digit',
