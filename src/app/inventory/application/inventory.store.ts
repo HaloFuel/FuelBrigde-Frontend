@@ -7,11 +7,7 @@ import {
   UpdateProductPayload
 } from '../domain/model/fuel-product.entity';
 
-import {
-  InventoryItem,
-  UpdateStockPayload,
-  ReserveStockPayload
-} from '../domain/model/inventory-item.entity';
+import { InventoryItem } from '../domain/model/inventory-item.entity';
 
 /**
  * @summary Store para gestión de estado del BC Inventory.
@@ -73,11 +69,11 @@ export class InventoryStore {
       });
   }
 
-  loadActiveProducts(): void {
+  loadProductsByProvider(providerId: string): void {
     this._isLoading.set(true);
     this._error.set(null);
     this.api
-      .getActiveProducts()
+      .getProductsByProvider(providerId)
       .pipe(retry(2))
       .subscribe({
         next: (products: FuelProduct[]) => {
@@ -85,7 +81,7 @@ export class InventoryStore {
           this._isLoading.set(false);
         },
         error: (err: any) => {
-          this._error.set(this.formatError(err, 'Failed to load active products'));
+          this._error.set(this.formatError(err, 'Failed to load products'));
           this._isLoading.set(false);
         },
       });
@@ -197,37 +193,20 @@ export class InventoryStore {
       });
   }
 
-  loadInventoryByProduct(productId: string): void {
+  /**
+   * Cambia el stock disponible de un producto
+   * (POST /fuel-products/{id}/update-stock).
+   */
+  updateStock(productId: string, newStock: number): void {
     this._isLoading.set(true);
     this._error.set(null);
     this.api
-      .getInventoryByProduct(productId)
-      .pipe(retry(2))
-      .subscribe({
-        next: (inventory: InventoryItem[]) => {
-          this._inventoryList.set(inventory);
-          this._isLoading.set(false);
-        },
-        error: (err: any) => {
-          this._error.set(this.formatError(err, 'Failed to load inventory'));
-          this._isLoading.set(false);
-        },
-      });
-  }
-
-  updateStock(
-    inventoryItemId: string,
-    payload: UpdateStockPayload
-  ): void {
-    this._isLoading.set(true);
-    this._error.set(null);
-    this.api
-      .updateStock(inventoryItemId, payload)
+      .updateStock(productId, newStock)
       .pipe(retry(2))
       .subscribe({
         next: (item: InventoryItem) => {
           this._inventoryList.update((list) =>
-            list.map((i) => (i.id === inventoryItemId ? item : i)),
+            list.map((i) => (i.id === productId ? item : i)),
           );
           this._successMsg.set('Stock updated successfully');
           this._isLoading.set(false);
@@ -238,31 +217,6 @@ export class InventoryStore {
         },
       });
   }
-
-  reserveStock(
-    inventoryItemId: string,
-    payload: ReserveStockPayload
-  ): void {
-    this._isLoading.set(true);
-    this._error.set(null);
-    this.api
-      .reserveStock(inventoryItemId, payload)
-      .pipe(retry(2))
-      .subscribe({
-        next: (item: InventoryItem) => {
-          this._inventoryList.update((list) =>
-            list.map((i) => (i.id === inventoryItemId ? item : i)),
-          );
-          this._successMsg.set('Stock reserved successfully');
-          this._isLoading.set(false);
-        },
-        error: (err: any) => {
-          this._error.set(this.formatError(err, 'Failed to reserve stock'));
-          this._isLoading.set(false);
-        },
-      });
-  }
-
 
   clearMessages(): void {
     this._error.set(null);
@@ -278,6 +232,3 @@ export class InventoryStore {
     return fallback;
   }
 }
-
-
-

@@ -1,5 +1,12 @@
 import { BaseEntity } from '../../../shared/domain/model/base-entity';
 
+/**
+ * El backend no tiene un recurso de inventario aparte: el stock vive dentro
+ * de FuelProductResource. Cada InventoryItem se construye a partir de un
+ * producto real (ver InventoryAssembler); reservedQuantity siempre es 0
+ * porque las reservas las maneja Fulfillment y ya están restadas de
+ * availableStock.
+ */
 export class InventoryItem implements BaseEntity {
   id: string;
   productId: string;
@@ -28,10 +35,9 @@ export class InventoryItem implements BaseEntity {
   }
 }
 
+/**
+ * Cuerpo real de POST /fuel-products/{id}/update-stock.
+ */
 export interface UpdateStockPayload {
-  availableQuantity: number;
-}
-
-export interface ReserveStockPayload {
-  quantityToReserve: number;
+  newStock: number;
 }

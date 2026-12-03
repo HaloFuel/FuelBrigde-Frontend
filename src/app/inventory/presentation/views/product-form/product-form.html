@@ -83,6 +83,27 @@
           </mat-form-field>
         </div>
 
+        <!-- Stock and Capacity Row -->
+        <div class="form-row">
+          <mat-form-field appearance="outline">
+            <mat-label>{{ 'product-form.fields.available-stock' | translate }}</mat-label>
+            <input matInput type="number" formControlName="availableStock" step="1">
+            <mat-icon matPrefix>inventory_2</mat-icon>
+            @if (productForm.get('availableStock')?.invalid && productForm.get('availableStock')?.touched) {
+              <mat-error>{{ getErrorMessage('availableStock') }}</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>{{ 'product-form.fields.capacity' | translate }}</mat-label>
+            <input matInput type="number" formControlName="capacity" step="1">
+            <mat-icon matPrefix>warehouse</mat-icon>
+            @if (productForm.get('capacity')?.invalid && productForm.get('capacity')?.touched) {
+              <mat-error>{{ getErrorMessage('capacity') }}</mat-error>
+            }
+          </mat-form-field>
+        </div>
+
         <!-- Active Toggle (only in edit mode) -->
         @if (isEditMode) {
           <div class="toggle-field">
