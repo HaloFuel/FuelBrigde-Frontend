@@ -128,6 +128,7 @@ export class Login {
     this.selectedRole.set(role);
     this.selectedCompanyId.set(null);
     this.companySelectionError.set(null);
+    this.store.clearError();
     this.store.clearCompanyError();
     if (this.companyMode() === 'existing') {
       this.loadCompaniesForCurrentRole();
@@ -139,6 +140,7 @@ export class Login {
     this.companyMode.set(companyMode);
     this.selectedCompanyId.set(null);
     this.companySelectionError.set(null);
+    this.store.clearError();
     this.store.clearCompanyError();
     if (companyMode === 'existing') {
       this.loadCompaniesForCurrentRole();
