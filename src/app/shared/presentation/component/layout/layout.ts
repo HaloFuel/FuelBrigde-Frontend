@@ -11,6 +11,7 @@ import { BreakpointObserver } from '@angular/cdk/layout';
 import { RouterOutlet, RouterLink } from '@angular/router';
 import { LanguageSwitcher } from '../language-switcher/language-switcher';
 import { MatExpansionModule } from '@angular/material/expansion';
+import { UserMenu } from '../user-menu/user-menu';
 
 @Component({
   selector: 'app-layout',
@@ -27,6 +28,7 @@ import { MatExpansionModule } from '@angular/material/expansion';
     RouterOutlet,
     RouterLink,
     LanguageSwitcher,
+    UserMenu,
   ],
   templateUrl: './layout.html',
   styleUrl: './layout.css',

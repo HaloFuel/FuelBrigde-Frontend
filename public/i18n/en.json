@@ -37,6 +37,17 @@
     "title": "About FuelBridge",
     "content": "FuelBridge is a comprehensive platform for fuel ordering, fleet management, and delivery tracking."
   },
+  "user-menu": {
+    "view-profile": "View Profile",
+    "logout": "Log Out"
+  },
+  "profile": {
+    "title": "User Profile",
+    "username": "Username",
+    "role": "Role",
+    "company": "Company",
+    "provider": "Provider"
+  },
   "page-not-found": {
     "title": "404 - Page Not Found",
     "content": "The page <strong>{{invalid_path}}</strong> does not exist.",

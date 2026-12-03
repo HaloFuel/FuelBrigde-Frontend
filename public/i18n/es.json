@@ -37,6 +37,17 @@
     "title": "Acerca de FuelBridge",
     "content": "FuelBridge es una plataforma integral para pedidos de combustible, gestión de flotas y seguimiento de entregas."
   },
+  "user-menu": {
+    "view-profile": "Ver perfil",
+    "logout": "Cerrar sesión"
+  },
+  "profile": {
+    "title": "Perfil de Usuario",
+    "username": "Usuario",
+    "role": "Rol",
+    "company": "Empresa",
+    "provider": "Proveedor"
+  },
   "page-not-found": {
     "title": "404 - Página No Encontrada",
     "content": "La página <strong>{{invalid_path}}</strong> no existe.",

@@ -1,0 +1,20 @@
+<button mat-button
+        class="user-menu-trigger"
+        [matMenuTriggerFor]="menu"
+        aria-label="User menu">
+  <span class="user-avatar">
+    <mat-icon aria-hidden="true">account_circle</mat-icon>
+  </span>
+  <span class="user-name">{{ session()?.username }}</span>
+</button>
+
+<mat-menu #menu="matMenu" xPosition="before">
+  <button mat-menu-item routerLink="/iam/profile">
+    <mat-icon aria-hidden="true">person</mat-icon>
+    <span>{{ 'user-menu.view-profile' | translate }}</span>
+  </button>
+  <button mat-menu-item (click)="logout()">
+    <mat-icon aria-hidden="true">logout</mat-icon>
+    <span>{{ 'user-menu.logout' | translate }}</span>
+  </button>
+</mat-menu>
