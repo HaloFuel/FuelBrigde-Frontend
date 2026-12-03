@@ -1,6 +1,7 @@
 import { Injectable, signal, computed, inject } from '@angular/core';
-import { retry } from 'rxjs';
+import { of, retry, throwError } from 'rxjs';
 import { InventoryApi } from '../infrastructure/inventory-api';
+import { InventoryHttpError } from '../infrastructure/inventory-error-handling';
 import {
   FuelProduct,
   CreateProductPayload,
@@ -25,6 +26,7 @@ export class InventoryStore {
   private readonly _inventoryList = signal<InventoryItem[]>([]);
   private readonly _isLoading = signal<boolean>(false);
   private readonly _error = signal<string | null>(null);
+  private readonly _productLoadErrorStatus = signal<number | null>(null);
   private readonly _successMsg = signal<string | null>(null);
 
   // ── Selectors (readonly) ─────────────────────────────────────────────────
@@ -33,6 +35,7 @@ export class InventoryStore {
   readonly inventoryList = this._inventoryList.asReadonly();
   readonly isLoading = this._isLoading.asReadonly();
   readonly error = this._error.asReadonly();
+  readonly productLoadErrorStatus = this._productLoadErrorStatus.asReadonly();
   readonly successMsg = this._successMsg.asReadonly();
 
   // Selectores Computados
@@ -54,15 +57,17 @@ export class InventoryStore {
   loadAllProducts(): void {
     this._isLoading.set(true);
     this._error.set(null);
+    this._productLoadErrorStatus.set(null);
     this.api
       .getAllProducts()
-      .pipe(retry(2))
+      .pipe(retry(this.retryConfig))
       .subscribe({
         next: (products: FuelProduct[]) => {
           this._productList.set(products);
           this._isLoading.set(false);
         },
         error: (err: any) => {
+          this._productLoadErrorStatus.set(err instanceof InventoryHttpError ? err.status : null);
           this._error.set(this.formatError(err, 'Failed to load products'));
           this._isLoading.set(false);
         },
@@ -74,7 +79,7 @@ export class InventoryStore {
     this._error.set(null);
     this.api
       .getProductsByProvider(providerId)
-      .pipe(retry(2))
+      .pipe(retry(this.retryConfig))
       .subscribe({
         next: (products: FuelProduct[]) => {
           this._productList.set(products);
@@ -92,7 +97,7 @@ export class InventoryStore {
     this._error.set(null);
     this.api
       .getProductById(productId)
-      .pipe(retry(2))
+      .pipe(retry(this.retryConfig))
       .subscribe({
         next: (product: FuelProduct) => {
           this._selectedProduct.set(product);
@@ -113,7 +118,7 @@ export class InventoryStore {
     this._error.set(null);
     this.api
       .createProduct(payload)
-      .pipe(retry(2))
+      .pipe(retry(this.retryConfig))
       .subscribe({
         next: (product: FuelProduct) => {
           this._productList.update((list) => [...list, product]);
@@ -137,7 +142,7 @@ export class InventoryStore {
     this._error.set(null);
     this.api
       .updateProduct(productId, payload)
-      .pipe(retry(2))
+      .pipe(retry(this.retryConfig))
       .subscribe({
         next: (product: FuelProduct) => {
           this._productList.update((list) =>
@@ -159,7 +164,7 @@ export class InventoryStore {
     this._error.set(null);
     this.api
       .deleteProduct(productId)
-      .pipe(retry(2))
+      .pipe(retry(this.retryConfig))
       .subscribe({
         next: () => {
           this._productList.update((list) => list.filter((p) => p.id !== productId));
@@ -180,7 +185,7 @@ export class InventoryStore {
     this._error.set(null);
     this.api
       .getInventoryByProvider(providerId)
-      .pipe(retry(2))
+      .pipe(retry(this.retryConfig))
       .subscribe({
         next: (inventory: InventoryItem[]) => {
           this._inventoryList.set(inventory);
@@ -202,7 +207,7 @@ export class InventoryStore {
     this._error.set(null);
     this.api
       .updateStock(productId, newStock)
-      .pipe(retry(2))
+      .pipe(retry(this.retryConfig))
       .subscribe({
         next: (item: InventoryItem) => {
           this._inventoryList.update((list) =>
@@ -222,6 +227,13 @@ export class InventoryStore {
     this._error.set(null);
     this._successMsg.set(null);
   }
+
+  private readonly retryConfig = {
+    count: 2,
+    delay: (error: unknown) => error instanceof InventoryHttpError && error.status === 403
+      ? throwError(() => error)
+      : of(null),
+  };
 
   private formatError(error: any, fallback: string): string {
     if (error instanceof Error) {

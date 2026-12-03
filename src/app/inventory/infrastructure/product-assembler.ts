@@ -23,6 +23,7 @@ export class ProductAssembler {
       createdAt: '',
       availableStock: resource.availableStock,
       capacity: resource.capacity,
+      providerId: String(resource.providerId),
     });
   }
 

@@ -2,6 +2,7 @@
   "nav": {
     "dashboard": "Tablero",
     "inventory": "Inventario",
+    "catalog": "Catálogo",
     "ordering": "Pedidos",
     "fulfillment": "Despacho",
     "notifications": "Notificaciones",
@@ -67,6 +68,23 @@
       "price": "Precio por Litro",
       "unit": "Unidad",
       "status": "Estado"
+    }
+  },
+  "product-catalog": {
+    "refresh": "Actualizar productos",
+    "loading": "Cargando productos…",
+    "updating": "Actualizando productos…",
+    "access-denied": "Acceso denegado. No tienes permiso para consultar estos productos.",
+    "title": "Catálogo de Productos",
+    "subtitle": "Productos de combustible disponibles para pedir",
+    "empty": "No hay productos disponibles",
+    "fields": {
+      "id": "ID del producto",
+      "name": "Nombre del Producto",
+      "type": "Tipo de Combustible",
+      "price": "Precio por unidad",
+      "unit": "Unidad",
+      "provider": "Proveedor"
     }
   },
   "product-form": {

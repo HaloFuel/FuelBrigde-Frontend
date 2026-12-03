@@ -1,4 +1,4 @@
-import { Component, ViewChild } from '@angular/core';
+import { Component, computed, inject, ViewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { MatSidenav, MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
@@ -12,6 +12,8 @@ import { RouterOutlet, RouterLink } from '@angular/router';
 import { LanguageSwitcher } from '../language-switcher/language-switcher';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { UserMenu } from '../user-menu/user-menu';
+import { IamStore } from '../../../../iam/application/iam.store';
+import { INVENTORY_MANAGEMENT_ROLES, PRODUCT_CATALOG_ROLES } from '../../../../inventory/domain/inventory-access';
 
 @Component({
   selector: 'app-layout',
@@ -36,24 +38,38 @@ import { UserMenu } from '../user-menu/user-menu';
 export class Layout {
   @ViewChild(MatSidenav) drawer!: MatSidenav;
 
+  private readonly iam = inject(IamStore);
+
   sidenavMode: 'side' | 'over' = 'side';
   sidenavOpened = true;
 
-  options = [
-    { label: 'nav.dashboard', icon: 'dashboard', link: '/dashboard' },
+  /**
+   * La gestión de inventario (crear/editar/eliminar productos) es exclusiva
+   * del proveedor dueño; un comprador solo ve el catálogo de solo lectura.
+   */
+  private readonly options = [
+    { label: 'nav.dashboard', icon: 'dashboard', link: '/dashboard', roles: null },
     {
       label: 'nav.inventory',
       icon: 'inventory_2',
       link: '/inventory',
+      roles: INVENTORY_MANAGEMENT_ROLES,
       children: [
         { label: 'inventory.product-inventory', link: '/inventory/product-inventory' },
         { label: 'inventory.add-product', link: '/inventory/product-form' },
       ]
     },
     {
+      label: 'nav.catalog',
+      icon: 'inventory_2',
+      link: '/catalog',
+      roles: PRODUCT_CATALOG_ROLES,
+    },
+    {
       label: 'nav.ordering',
       icon: 'shopping_cart',
       link: '/ordering',
+      roles: null,
       children: [
         { label: 'ordering.requests', link: '/ordering/request-list' },
         { label: 'ordering.create-request', link: '/ordering/request-form' },
@@ -64,6 +80,7 @@ export class Layout {
       label: 'nav.fulfillment',
       icon: 'local_shipping',
       link: '/fulfillment',
+      roles: null,
       children: [
         { label: 'fulfillment.vehicles', link: '/fulfillment/vehicle-list' },
         { label: 'fulfillment.drivers', link: '/fulfillment/driver-list' },
@@ -73,6 +90,7 @@ export class Layout {
     {
       label: 'nav.reports',
       icon: 'analytics',
+      roles: null,
       link: '/reporting',
       children: [
         { label: 'reporting.supplier-dashboard', link: '/reporting/report-main' },
@@ -80,6 +98,13 @@ export class Layout {
       ],
     },
   ];
+
+  readonly visibleOptions = computed(() => {
+    const session = this.iam.session();
+    return this.options.filter((option) =>
+      !option.roles || option.roles.some((role) => session?.hasRole(role)),
+    );
+  });
 
   constructor(
     private router: Router,

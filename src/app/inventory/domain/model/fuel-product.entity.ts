@@ -14,6 +14,7 @@ export class FuelProduct implements BaseEntity {
   // edición, ya que PUT reemplaza el producto completo.
   availableStock: number;
   capacity: number;
+  providerId: string;
 
   constructor(params: {
     id: string;
@@ -26,6 +27,7 @@ export class FuelProduct implements BaseEntity {
     createdAt: string;
     availableStock: number;
     capacity: number;
+    providerId: string;
   }) {
     this.id = params.id;
     this.name = params.name;
@@ -37,6 +39,7 @@ export class FuelProduct implements BaseEntity {
     this.createdAt = params.createdAt;
     this.availableStock = params.availableStock;
     this.capacity = params.capacity;
+    this.providerId = params.providerId;
   }
 }
 
