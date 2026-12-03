@@ -92,7 +92,7 @@
     <!-- CONTENIDO PRINCIPAL -->
     <mat-sidenav-content>
       <div class="content-wrapper">
-        <router-outlet/>
+        @if (canRenderContent()) { <router-outlet/> }
       </div>
     </mat-sidenav-content>
 

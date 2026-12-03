@@ -2,6 +2,7 @@
 
 @if (store.error()) { <p class="error">{{ store.error() }}</p> }
 
+@if (canCreate()) {
 <form [formGroup]="form" (ngSubmit)="submit()" class="form">
 
   <mat-form-field appearance="outline">
@@ -71,3 +72,4 @@
   </div>
 
 </form>
+} @else { <p role="alert">{{ 'access.denied' | translate }}</p> }

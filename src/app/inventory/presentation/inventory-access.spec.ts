@@ -79,7 +79,7 @@ describe('Inventory route authorization', () => {
     it(`denies administrative access with roles ${JSON.stringify(roles)}`, async () => {
       login(roles);
       await RouterTestingHarness.create('/inventory/product-form');
-      expect(TestBed.inject(Router).url).toBe('/dashboard');
+      expect(TestBed.inject(Router).url).toBe('/iam');
       http.expectNone(() => true);
     });
   }

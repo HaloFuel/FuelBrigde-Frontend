@@ -4,9 +4,11 @@ import { BehaviorSubject, of } from 'rxjs';
 import { OrderingStore } from './ordering.store';
 import { OrderingApi } from '../infrastructure/ordering-api';
 import { IamStore } from '../../iam/application/iam.store';
+import { AuthenticatedUser } from '../../iam/domain/model/session.entity';
 import { Order } from '../domain/model/order.entity';
 
 describe('OrderingStore - Sprint 1 US-12', () => {
+  const session = new AuthenticatedUser({ id: '1', username: 'test', token: 'test-token', roles: ['ROLE_BUYER'], companyId: '101', providerId: null });
 
   let store: OrderingStore;
   let ordersSubject: BehaviorSubject<Order[]>;
@@ -29,6 +31,7 @@ describe('OrderingStore - Sprint 1 US-12', () => {
         {
           provide: IamStore,
           useValue: {
+            session: () => session,
             companyId: () => '101',
             providerId: () => null,
           }
@@ -89,7 +92,7 @@ describe('OrderingStore - Sprint 1 US-12', () => {
     return new Order({
       id: id,
       requestId: 'REQ-001',
-      clientId: 'CLIENT-001',
+      clientId: '101',
       providerId: 'PROVIDER-001',
       productId: 'PRODUCT-001',
       quantity: 100,

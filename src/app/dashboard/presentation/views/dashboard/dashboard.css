@@ -23,6 +23,7 @@
 /* KPI Row */
 .kpi-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 16px;
 }
 

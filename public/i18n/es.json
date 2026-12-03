@@ -1,5 +1,7 @@
 {
+  "tracking": { "title": "Seguimiento de entrega", "scheduled": "Entrega programada", "unavailable": "El seguimiento de la entrega no está disponible en este momento." },
   "nav": {
+    "purchase-reports": "Reportes de compras",
     "dashboard": "Tablero",
     "inventory": "Inventario",
     "catalog": "Catálogo",
@@ -8,7 +10,18 @@
     "notifications": "Notificaciones",
     "reports": "Reportes"
   },
+  "access": {"denied":"Acceso denegado.","invalid-company":"Se requiere una asociación empresarial válida."},
   "dashboard": {
+    "buyer-subtitle": "Resumen de tus compras de combustible",
+    "total-purchased": "Combustible comprado (pedidos)",
+    "purchase-trend": "Tendencia de compras",
+    "purchase-subtitle": "Gastos de pagos completados, por mes",
+    "purchase-empty": "Aún no hay compras registradas",
+    "fuel-spending": "Gastos en combustible",
+    "sales-revenue": "Ingresos por ventas",
+    "completed-orders": "Pedidos entregados",
+    "unit-unavailable": "Unidad no disponible; no se pueden combinar cantidades",
+    "load-error": "No se pudo cargar el tablero de tu empresa. Intenta nuevamente.",
     "title": "Tablero",
     "subtitle": "Resumen de tu logística",
     "total-fuel": "Total de Combustible Vendido",

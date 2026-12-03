@@ -1,4 +1,9 @@
-import { Component, computed, inject, Signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { IamStore } from '../../../../iam/application/iam.store';
+import { hasPermission } from '../../../../iam/domain/access-policy';
+import { FulfillmentApi } from '../../../../fulfillment/infrastructure/fulfillment-api';
+import { Delivery } from '../../../../fulfillment/domain/model/delivery.entity';
 import { ActivatedRoute, Router } from '@angular/router';
 import { OrderingStore } from '../../../application/ordering.store';
 import { Order } from '../../../domain/model/order.entity';
@@ -43,20 +48,41 @@ export class OrderDetail {
   readonly store = inject(OrderingStore);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private readonly iam = inject(IamStore);
+  private readonly fulfillment = inject(FulfillmentApi);
+  private readonly params = toSignal(this.route.paramMap, { initialValue: this.route.snapshot.paramMap });
 
-  orderId: string | null = null;
-  order: Signal<Order | undefined> = computed(() => undefined);
+  readonly orderId = computed(() => this.params().get('id'));
+  readonly order = computed(() => this.store.orders().find(order => order.id === this.orderId()));
+  readonly delivery = signal<Delivery | null>(null);
+  readonly trackingLoading = signal(false);
+  readonly trackingUnavailable = signal(false);
 
   constructor() {
     // Estado actualizado (la Saga y Payment cambian la orden desde el backend).
     this.store.refresh();
 
-    this.route.params.subscribe(params => {
-      this.orderId = params['id'] ?? null;
-
-      if (this.orderId) {
-        this.order = this.store.getOrderById(this.orderId);
-      }
+    effect((onCleanup) => {
+      const session = this.iam.session();
+      const order = this.order();
+      untracked(() => {
+        this.delivery.set(null);
+        this.trackingLoading.set(!!order);
+        this.trackingUnavailable.set(false);
+      });
+      if (!order || !hasPermission(session, 'ordering.read')) return;
+      const subscription = this.fulfillment.getDeliveryByOrder(order.id).subscribe({
+        next: (delivery) => {
+          if (this.iam.session() !== session) return;
+          this.trackingLoading.set(false);
+          if (delivery.orderId === order.id && delivery.providerId === order.providerId) this.delivery.set(delivery);
+          else this.trackingUnavailable.set(true);
+        },
+        error: () => {
+          if (this.iam.session() === session) { this.trackingLoading.set(false); this.trackingUnavailable.set(true); }
+        },
+      });
+      onCleanup(() => subscription.unsubscribe());
     });
   }
 

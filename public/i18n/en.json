@@ -1,5 +1,7 @@
 {
+  "tracking": { "title": "Delivery tracking", "scheduled": "Scheduled delivery", "unavailable": "Delivery tracking is currently unavailable." },
   "nav": {
+    "purchase-reports": "Purchase reports",
     "dashboard": "Dashboard",
     "inventory": "Inventory",
     "catalog": "Catalog",
@@ -8,7 +10,18 @@
     "notifications": "Notifications",
     "reports": "Reports"
   },
+  "access": {"denied":"Access denied.","invalid-company":"A valid company association is required."},
   "dashboard": {
+    "buyer-subtitle": "Overview of your fuel purchases",
+    "total-purchased": "Total fuel purchased (orders)",
+    "purchase-trend": "Purchase Trend",
+    "purchase-subtitle": "Spending from completed payments, by month",
+    "purchase-empty": "No purchases recorded yet",
+    "fuel-spending": "Fuel spending",
+    "sales-revenue": "Sales revenue",
+    "completed-orders": "Delivered orders",
+    "unit-unavailable": "Unit not supplied; quantities cannot be combined",
+    "load-error": "Could not load your company dashboard. Try again.",
     "title": "Dashboard",
     "subtitle": "Overview of your logistics",
     "total-fuel": "Total Fuel Sales",

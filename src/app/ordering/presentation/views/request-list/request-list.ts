@@ -2,6 +2,7 @@
 import { AfterViewChecked, Component, computed, inject, OnInit, ViewChild } from '@angular/core';
 import { OrderingStore } from '../../../application/ordering.store';
 import { IamStore } from '../../../../iam/application/iam.store';
+import { hasPermission } from '../../../../iam/domain/access-policy';
 import { Router } from '@angular/router';
 import { Request } from '../../../domain/model/request.entity';
 import { FormsModule } from '@angular/forms';
@@ -83,8 +84,8 @@ export class RequestList implements OnInit, AfterViewChecked {
   private readonly iam = inject(IamStore);
 
   /** Aceptar/denegar es del proveedor; crear solicitudes, del comprador. */
-  readonly isProvider = computed(() => !!this.iam.providerId());
-  readonly isBuyer = computed(() => !!this.iam.companyId());
+  readonly isProvider = computed(() => hasPermission(this.iam.session(), 'ordering.review'));
+  readonly isBuyer = computed(() => hasPermission(this.iam.session(), 'ordering.create'));
 
   displayedColumns: string[] = [
     'id',
@@ -111,14 +112,17 @@ export class RequestList implements OnInit, AfterViewChecked {
   rejectionReason = '';
 
   navigateToNew() {
+    if (!this.isBuyer()) return;
     this.router.navigate(['/ordering/request-form']).then();
   }
 
   acceptRequest(request: Request) {
+    if (!this.isProvider()) return;
     this.store.acceptRequest(request);
   }
 
   denyRequest(request: Request) {
+    if (!this.isProvider()) return;
     // El backend exige un motivo para rechazar (POST /fuel-requests/{id}/reject).
     const reason = window.prompt('Motivo del rechazo:');
 
@@ -128,6 +132,7 @@ export class RequestList implements OnInit, AfterViewChecked {
   }
 
   deleteRequest(id: string) {
+    if (!this.isProvider()) return;
     const reason = window.prompt('Motivo del rechazo:');
 
     if (reason && reason.trim()) {

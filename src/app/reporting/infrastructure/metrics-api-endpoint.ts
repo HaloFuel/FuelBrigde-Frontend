@@ -23,7 +23,10 @@ export class MetricsApiEndpoint extends ErrorHandlingEnabledBaseType {
 
   getFulfillmentMetrics(providerId: string): Observable<FulfillmentMetrics> {
     return this.http.get<DeliveryResource[]>(`${deliveriesUrl}/provider/${providerId}`).pipe(
-      map((deliveries) => this.assembler.toFulfillmentMetrics(providerId, deliveries)),
+      map((deliveries) => {
+        if (deliveries.some(delivery => String(delivery.providerId) !== providerId)) throw new Error('Access denied');
+        return this.assembler.toFulfillmentMetrics(providerId, deliveries);
+      }),
       catchError(this.handleError(`Failed to fetch fulfillment metrics for provider ${providerId}`)),
     );
   }
